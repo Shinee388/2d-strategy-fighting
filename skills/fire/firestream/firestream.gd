@@ -5,16 +5,16 @@ extends BaseSkill
 @export var grow_time: float = 0.25
 @export var hold_time: float = 1.0
 @export var fade_time: float = 0.2
-@export var cast_time: float = 0.3        # skill-iig gargakh uyd caster zogsono
+@export var cast_time: float = 0.3       
 @export var spawn_offset: float = 10.0
-@export var cancel_fade_time: float = 0.1  # tsutslagdakh uyd khurdan buurakh
-@export var move_cancel_distance: float = 4.0  # caster ene zaigaas ikh yavbal stream ustana
+@export var cancel_fade_time: float = 0.1  
+@export var move_cancel_distance: float = 4.0  
 
 var _full_scale: Vector2
 var _tween: Tween
 var _ending: bool = false
 var _caster_start: Vector2
-var _next_hit: Dictionary = {}  # {body: daraa ni damage ogokh tsag}
+var _next_hit: Dictionary = {} 
 
 
 func _init() -> void:
@@ -60,7 +60,6 @@ func _physics_process(_delta: float) -> void:
 		end_stream()
 		return
 
-	# Stream dotor baigaa bukh body-d (caster-s busad) tick burt damage ogno
 	var now := Time.get_ticks_msec() / 1000.0
 	for body in get_overlapping_bodies():
 		if body == caster or not body.has_method("take_damage"):

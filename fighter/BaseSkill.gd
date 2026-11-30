@@ -1,19 +1,46 @@
 class_name BaseSkill
 extends Area2D
 
+# Skill дуусахад (busy true -> false болоход) автоматаар ялгарна.
+# Fighter үүнийг хүлээж, дараагийн skill-д шилжинэ.
+signal finished
+
 @export var cooldown: float = 0.5
-@export var mana_spend: float = 0.0  # 0 = untsug (jishee ni: engiin tsokhilt)
+@export var mana_spend: float = 0.0   # 0 = үнэгүй
+@export var anim_name: StringName = &""   # хоосон бол Fighter "cast_<slot>" тоглуулна
+@export var locks_movement: bool = true   # false бол cast хийж байхдаа хөдөлж болно
 
 var caster: Node2D
-var busy: bool = false
 var lunge_velocity: Vector2 = Vector2.ZERO
-var is_projectile: bool = false  # true bol slot-iin zagvar biш, spawn khiigdsen khuulbar
+var is_projectile: bool = false  # true бол slot-ийн загвар биш, spawn хийгдсэн хуулбар
+
+# busy-г true/false болгох бүрт setter ажиллана. Одоо байгаа skill-үүд
+# `busy = false` гэж бичсэн хэвээрээ finished signal-ийг өөрөө ялгарна.
+var busy: bool = false:
+	set(value):
+		var was_busy := busy
+		busy = value
+		if was_busy and not value:
+			finished.emit()
 
 var _ready_at: float = 0.0
 
 
+# Товч дарах үед. Дарааллаар хийгддэг skill бол энд `busy = true` болгоод
+# await ашиглаж болно.
 func use(_direction: Vector2) -> void:
 	pass
+
+
+# Товч суллах үед (hold/release skill-д). Busy үед л дуудагдана.
+func release(_direction: Vector2) -> void:
+	pass
+
+
+# Fighter үхэх, stun болох зэргээр skill-ийг тасалж байгаа үед.
+func cancel() -> void:
+	lunge_velocity = Vector2.ZERO
+	busy = false
 
 
 func can_use() -> bool:
@@ -24,7 +51,7 @@ func start_cooldown() -> void:
 	_ready_at = Time.get_ticks_msec() / 1000.0 + cooldown
 
 
-# Slot-d suusan zagvar: kharagdakhgui, kheneer uchirdaggui
+# Slot-д суусан загвар: харагдахгүй, юунд ч нөлөөлөхгүй
 func go_dormant() -> void:
 	hide()
 	monitoring = false
@@ -32,7 +59,7 @@ func go_dormant() -> void:
 	set_physics_process(false)
 
 
-# Skill-iin scene-ee khuulj Arena-d spawn khiine. props-iig _ready-s omno onoono.
+# Skill-ийн scene-ээ хуулж Arena-д spawn хийнэ. props-ийг _ready-ээс өмнө онооно.
 func spawn_copy(dir: Vector2, offset: float, props: Dictionary = {}) -> BaseSkill:
 	var copy: BaseSkill = (load(scene_file_path) as PackedScene).instantiate()
 	copy.is_projectile = true
@@ -44,7 +71,8 @@ func spawn_copy(dir: Vector2, offset: float, props: Dictionary = {}) -> BaseSkil
 	copy.global_position = caster.global_position + dir * offset
 	return copy
 
-# SceneTree timer-iin orond: skill ustakhad timer ni khamt ustdag
+
+# Skill устахад timer нь хамт устдаг
 func wait(seconds: float) -> void:
 	var timer := Timer.new()
 	timer.one_shot = true
@@ -52,6 +80,7 @@ func wait(seconds: float) -> void:
 	timer.start(seconds)
 	await timer.timeout
 	timer.queue_free()
+
 
 func reset_state() -> void:
 	busy = false
