@@ -146,8 +146,12 @@ func try_cast(slot_name: String) -> void:
 	var anim: StringName = skill.anim_name
 	_play_anim(anim if anim != &"" else StringName("cast_" + slot_name))
 
-	skill.use(last_direction)   # skill өөрийн кодоо өөрөө ажиллуулна
-
+	var direction : Vector2 = _controller.get_aim()
+	if direction == Vector2.ZERO:
+		direction = last_direction
+	else:
+		direction = direction.normalized()
+	skill.use(direction)
 	# Шууд дууссан skill (жишээ нь fireball) CASTING болохгүй
 	if not skill.busy:
 		current_skill = null
