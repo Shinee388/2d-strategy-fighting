@@ -5,6 +5,7 @@ extends Area2D
 # Fighter үүнийг хүлээж, дараагийн skill-д шилжинэ.
 signal finished
 
+# cooldown, mana_spend нь зөвхөн өгөгдөл. Тооцоолол, шалгалтыг Fighter хийнэ.
 @export var cooldown: float = 0.5
 @export var mana_spend: float = 0.0   # 0 = үнэгүй
 @export var anim_name: StringName = &""   # хоосон бол Fighter "cast_<slot>" тоглуулна
@@ -23,8 +24,6 @@ var busy: bool = false:
 		if was_busy and not value:
 			finished.emit()
 
-var _ready_at: float = 0.0
-
 
 # Товч дарах үед. Дарааллаар хийгддэг skill бол энд `busy = true` болгоод
 # await ашиглаж болно.
@@ -41,14 +40,6 @@ func release(_direction: Vector2) -> void:
 func cancel() -> void:
 	lunge_velocity = Vector2.ZERO
 	busy = false
-
-
-func can_use() -> bool:
-	return not busy and Time.get_ticks_msec() / 1000.0 >= _ready_at
-
-
-func start_cooldown() -> void:
-	_ready_at = Time.get_ticks_msec() / 1000.0 + cooldown
 
 
 # Slot-д суусан загвар: харагдахгүй, юунд ч нөлөөлөхгүй
@@ -85,4 +76,3 @@ func wait(seconds: float) -> void:
 func reset_state() -> void:
 	busy = false
 	lunge_velocity = Vector2.ZERO
-	_ready_at = 0.0

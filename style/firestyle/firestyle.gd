@@ -2,6 +2,7 @@ extends BaseSkill
 
 @export var damage_small: float = 8.0
 @export var damage_big: float = 25.0
+@export var knockback_big: float = 220.0   # туршилтын утга: том цохилт түлхэнэ
 @export var small_active_time: float = 0.15
 @export var small_recovery: float = 0.1
 @export var big_active_time: float = 0.25
@@ -20,16 +21,16 @@ var _hit_bodies: Array[Node2D] = []
 
 
 func _init() -> void:
-	cooldown = 0.0  # recovery ni cooldown-iin uuregtei
+	cooldown = 0.0  # recovery нь cooldown-ийн үүрэгтэй
 
 
 func _ready() -> void:
-	monitoring = false   # root ni uchirdaggui, zuvkhun hitbox-uud uchirna
+	monitoring = false   # root нь ухардаггүй, зөвхөн hitbox-ууд ухарна
 	monitorable = false
 	_set_hitbox(hitbox_small, false)
 	_set_hitbox(hitbox_big, false)
-	hitbox_small.body_entered.connect(_on_hit.bind(damage_small))
-	hitbox_big.body_entered.connect(_on_hit.bind(damage_big))
+	hitbox_small.body_entered.connect(_on_hit.bind(damage_small, 0.0))
+	hitbox_big.body_entered.connect(_on_hit.bind(damage_big, knockback_big))
 
 
 func use(dir: Vector2) -> void:
@@ -52,22 +53,31 @@ func use(dir: Vector2) -> void:
 	busy = false
 
 
+# Stun зэргээр тасалдахад hitbox-ууд нээлттэй үлдэхгүй
+func cancel() -> void:
+	_set_hitbox(hitbox_small, false)
+	_set_hitbox(hitbox_big, false)
+	combo_step = 0
+	super.cancel()
+
+
 func _swing(hitbox: Area2D, active_time: float, recovery: float, lunge: Vector2) -> void:
 	lunge_velocity = lunge
 	_set_hitbox(hitbox, true)
-	await wait(active_time)	
+	await wait(active_time)
 	lunge_velocity = Vector2.ZERO
 	_set_hitbox(hitbox, false)
 	await wait(recovery)
+
 
 func _set_hitbox(hitbox: Area2D, active: bool) -> void:
 	hitbox.visible = active
 	hitbox.monitoring = active
 
 
-func _on_hit(body: Node2D, damage: float) -> void:
+func _on_hit(body: Node2D, damage: float, knockback: float) -> void:
 	if body == caster or body in _hit_bodies:
 		return
 	_hit_bodies.append(body)
-	if body.has_method("take_damage"):
-		body.take_damage(damage)
+	if body.has_method("take_hit"):
+		body.take_hit(damage, &"", caster, knockback)

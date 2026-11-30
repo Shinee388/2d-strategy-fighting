@@ -6,8 +6,9 @@ signal mana_changed(current: float, max_mp: float)
 signal not_enough_mana(slot_name: String)
 signal died(player_id: int)
 signal state_changed(new_state: int)
+signal status_changed(status: StringName, active: bool)   # HUD-д статусын дүрс харуулахад
 
-enum State { IDLE, CASTING }   # дараа нь STUNNED гэх мэт нэмнэ
+enum State { IDLE, CASTING, STUNNED }
 
 @export var player_id: int = 1
 @export var speed: float = 300.0
@@ -16,8 +17,18 @@ enum State { IDLE, CASTING }   # дараа нь STUNNED гэх мэт нэмн�
 @export var max_health: float = 100.0
 @export var max_mana: float = 100.0
 
+# Тооноуд эцэслээгүй (balance хийгдээгүй), inspector-оос тохируулна
+@export_group("Status")
+@export var burn_damage: float = 2.0                # шатаж байх үед tick бүрийн damage
+@export var burn_tick: float = 0.5
+@export var shock_time: float = 1.0                 # чийгтэй байхад цахилгаан тусвал саажих хугацаа
+@export var wet_lightning_multiplier: float = 1.5   # чийгтэй байхад цахилгааны damage үржвэр
+@export var knockback_decay: float = 1200.0         # түлхэлт хэр хурдан сулрах
+
 const SLOT_NAMES: Array[String] = ["style", "skill1", "skill2", "skill3", "mobility"]
 const BUFFER_TIME: float = 0.15   # busy үед дарсан товчийг хэдэн секунд хадгалах
+const MAX_KNOCKBACK: float = 900.0
+const STUN_STATUSES: Array[StringName] = [&"stun", &"shock"]   # үйлдэл хийлгэхгүй статусууд
 
 @onready var slots := {
 	"style": $style,
@@ -34,10 +45,15 @@ var fighting: bool = false   # true үед л хөдөлнө, skill хийнэ, 
 var last_direction: Vector2 = Vector2.RIGHT
 var state: State = State.IDLE
 var current_skill: BaseSkill = null
+var statuses: Dictionary = {}   # {статус: дуусах цаг}
 
 var _controller: FighterController
 var _buffered_slot: String = ""
 var _buffer_until: float = 0.0
+var _move_velocity: Vector2 = Vector2.ZERO   # өөрийн хөдөлгөөн / lunge
+var _knock: Vector2 = Vector2.ZERO           # цохилтоос авсан түлхэлт
+var _burn_timer: float = 0.0
+var _ready_at: Dictionary = {}               # {slot: cooldown дуусах цаг}
 
 # Анимац нь заавал биш: node байхгүй эсвэл animation нь байхгүй бол алгасна
 @onready var _anim_player: AnimationPlayer = get_node_or_null("AnimationPlayer")
@@ -61,15 +77,16 @@ func _find_or_create_controller() -> FighterController:
 	return controller
 
 
-# Input-ийн эх сурвалжийг сольж болно (PlayerController, AIController...)
+# Input-ийн эх сурвалжийг сольж болно (PlayerController, NetworkController, AI...)
 func set_controller(new_controller: FighterController) -> void:
 	if _controller and _controller != new_controller:
 		_controller.slot_pressed.disconnect(try_cast)
 		_controller.slot_released.disconnect(_on_slot_released)
-		_controller.queue_free()
+		if _controller.get_parent() == self:   # зөвхөн өөрийнхөө үүсгэснийг устгана
+			_controller.queue_free()
 
 	_controller = new_controller
-	if _controller.get_parent() != self:
+	if not _controller.is_inside_tree():
 		add_child(_controller)
 	if _controller is PlayerController:
 		(_controller as PlayerController).setup(player_id)
@@ -111,17 +128,20 @@ func get_skill(slot_name: String) -> BaseSkill:
 func try_cast(slot_name: String) -> void:
 	if not fighting or not alive:
 		return
+	if state == State.STUNNED:
+		return
 	if state != State.IDLE:
 		_buffer(slot_name)
 		return
 
 	var skill := get_skill(slot_name)
-	if skill == null or not skill.can_use():
+	if skill == null or cooldown_left(slot_name) > 0.0:
 		return
 	if not spend_mana(skill.mana_spend):
 		not_enough_mana.emit(slot_name)
 		return
 
+	_ready_at[slot_name] = _now() + skill.cooldown
 	current_skill = skill
 	var anim: StringName = skill.anim_name
 	_play_anim(anim if anim != &"" else StringName("cast_" + slot_name))
@@ -135,17 +155,31 @@ func try_cast(slot_name: String) -> void:
 
 	_set_state(State.CASTING)
 	await skill.finished
-	if current_skill != skill:   # үхсэн эсвэл reset хийгдсэн
+	if current_skill != skill:   # тасалдсан (stun, үхсэн) эсвэл reset хийгдсэн
 		return
 	current_skill = null
 	_set_state(State.IDLE)
 	_run_buffer()
 
 
+# Slot-ийн cooldown-д хэдэн секунд үлдсэн (0 = бэлэн). HUD-д ч ашиглаж болно.
+func cooldown_left(slot_name: String) -> float:
+	return maxf(_ready_at.get(slot_name, 0.0) - _now(), 0.0)
+
+
 func _on_slot_released(slot_name: String) -> void:
 	var skill := get_skill(slot_name)
 	if skill and skill.busy:
 		skill.release(last_direction)
+
+
+# Явж байгаа skill-ийг тасалж, buffer-ийг цэвэрлэнэ
+func _interrupt_skill() -> void:
+	var skill := current_skill
+	current_skill = null
+	_buffered_slot = ""
+	if skill and is_instance_valid(skill):
+		skill.cancel()
 
 
 func _buffer(slot_name: String) -> void:
@@ -170,11 +204,45 @@ func _set_state(new_state: State) -> void:
 	state_changed.emit(state)
 
 
-# ---------------- HP / MP ----------------
+# ---------------- Hit / HP / MP ----------------
 
-func take_damage(amount: float) -> void:
+# Бүх цохилт эндээр орно: damage, түлхэлт, статус, элементийн урвал.
+#   body.take_hit(20.0, &"fire", caster, 0.0, {&"burning": 2.0})
+# knockback = түлхэх хүч (source-оос холдох чиглэлд), incoming = {статус: хугацаа}
+func take_hit(damage: float, element: StringName = &"", source: Node2D = null,
+		knockback: float = 0.0, incoming: Dictionary = {}) -> void:
 	if not alive or not fighting:
 		return
+
+	var effects := incoming.duplicate()
+
+	# Элемент ба статусын урвал
+	if element == &"lightning" and has_status(&"wet"):
+		damage *= wet_lightning_multiplier   # ус цахилгаан дамжуулна
+		effects[&"shock"] = maxf(effects.get(&"shock", 0.0), shock_time)
+	elif element == &"fire" and has_status(&"wet"):
+		_remove_status(&"wet")               # гал унтарч, ус ууршина
+		effects.erase(&"burning")
+
+	if knockback > 0.0 and is_instance_valid(source):
+		var away := (global_position - source.global_position).normalized()
+		_knock = (_knock + away * knockback).limit_length(MAX_KNOCKBACK)
+
+	if damage > 0.0:
+		_apply_damage(damage)
+	if not alive:
+		return
+
+	for status in effects:
+		apply_status(status, effects[status])
+
+
+# Хуучин код болон энгийн damage-д зориулсан товч хэлбэр
+func take_damage(amount: float) -> void:
+	take_hit(amount)
+
+
+func _apply_damage(amount: float) -> void:
 	health = maxf(health - amount, 0.0)
 	health_changed.emit(health, max_health)
 	if health <= 0.0:
@@ -197,18 +265,88 @@ func restore_mana(amount: float) -> void:
 	mana_changed.emit(mana, max_mana)
 
 
+# ---------------- Статус ----------------
+
+func has_status(status: StringName) -> bool:
+	return statuses.has(status)
+
+
+# Дахин хэрэглэвэл хугацаа нь сунгагдана (урт нь ялна)
+func apply_status(status: StringName, duration: float) -> void:
+	if not alive or duration <= 0.0:
+		return
+
+	if status == &"wet":
+		_remove_status(&"burning")   # чийгтэй болбол гал унтарна
+
+	var was_active := has_status(status)
+	statuses[status] = maxf(statuses.get(status, 0.0), _now() + duration)
+	if not was_active:
+		status_changed.emit(status, true)
+		if status == &"burning":
+			_burn_timer = burn_tick
+
+	if status in STUN_STATUSES:
+		_enter_stun()
+
+
+func _remove_status(status: StringName) -> void:
+	if statuses.erase(status):
+		status_changed.emit(status, false)
+
+
+func _clear_statuses() -> void:
+	for status in statuses.keys():
+		_remove_status(status)
+
+
+func _is_stunned() -> bool:
+	for status in STUN_STATUSES:
+		if has_status(status):
+			return true
+	return false
+
+
+func _enter_stun() -> void:
+	_interrupt_skill()
+	_set_state(State.STUNNED)
+	_play_anim(&"stun")
+
+
+func _update_statuses(delta: float) -> void:
+	if statuses.is_empty():
+		return
+
+	var now := _now()
+	for status in statuses.keys():
+		if now >= statuses[status]:
+			_remove_status(status)
+
+	if has_status(&"burning"):
+		_burn_timer -= delta
+		if _burn_timer <= 0.0:
+			_burn_timer = burn_tick
+			_apply_damage(burn_damage)
+			if not alive:
+				return
+
+	if state == State.STUNNED and not _is_stunned():
+		_set_state(State.IDLE)
+
+
+# ---------------- Үхэх / Reset ----------------
+
 func _die() -> void:
 	alive = false
 	fighting = false
 	velocity = Vector2.ZERO
+	_move_velocity = Vector2.ZERO
+	_knock = Vector2.ZERO
 	modulate.a = 0.35
-	_buffered_slot = ""
 
-	var skill := current_skill
-	current_skill = null
+	_interrupt_skill()
+	_clear_statuses()
 	_set_state(State.IDLE)
-	if skill and is_instance_valid(skill):
-		skill.cancel()
 
 	_play_anim(&"die")
 	died.emit(player_id)
@@ -217,6 +355,8 @@ func _die() -> void:
 func reset_for_match(spawn_pos: Vector2) -> void:
 	global_position = spawn_pos
 	velocity = Vector2.ZERO
+	_move_velocity = Vector2.ZERO
+	_knock = Vector2.ZERO
 	health = max_health
 	mana = max_mana
 	alive = true
@@ -225,6 +365,8 @@ func reset_for_match(spawn_pos: Vector2) -> void:
 	last_direction = Vector2.RIGHT if player_id == 1 else Vector2.LEFT
 	current_skill = null
 	_buffered_slot = ""
+	_ready_at.clear()
+	_clear_statuses()
 	_set_state(State.IDLE)
 	for slot_name in slots:
 		var skill := get_skill(slot_name)
@@ -239,26 +381,34 @@ func reset_for_match(spawn_pos: Vector2) -> void:
 
 func _physics_process(delta: float) -> void:
 	if not fighting:
+		_knock = Vector2.ZERO
+		_move_velocity = Vector2.ZERO
 		velocity = Vector2.ZERO
 		move_and_slide()
 		return
 
-	# Cast хийж байхдаа хөдөлгөөнийг skill-ийн lunge удирдана
-	if state == State.CASTING and is_instance_valid(current_skill) and current_skill.locks_movement:
-		velocity = current_skill.lunge_velocity
-		move_and_slide()
+	_knock = _knock.move_toward(Vector2.ZERO, knockback_decay * delta)
+
+	_update_statuses(delta)
+	if not fighting:   # шатаж үхсэн бол
 		return
 
-	var input_dir := _controller.get_move()
-	if input_dir != Vector2.ZERO:
-		last_direction = input_dir.normalized()
-		velocity = velocity.move_toward(input_dir * speed, acceleration * delta)
+	if state == State.STUNNED:
+		_move_velocity = _move_velocity.move_toward(Vector2.ZERO, friction * delta)
+	elif state == State.CASTING and is_instance_valid(current_skill) and current_skill.locks_movement:
+		_move_velocity = current_skill.lunge_velocity   # cast хийж байхдаа skill-ийн lunge
 	else:
-		velocity = velocity.move_toward(Vector2.ZERO, friction * delta)
+		var input_dir := _controller.get_move()
+		if input_dir != Vector2.ZERO:
+			last_direction = input_dir.normalized()
+			_move_velocity = _move_velocity.move_toward(input_dir * speed, acceleration * delta)
+		else:
+			_move_velocity = _move_velocity.move_toward(Vector2.ZERO, friction * delta)
 
-	if state == State.IDLE:
-		_play_anim(&"run" if input_dir != Vector2.ZERO else &"idle")
+		if state == State.IDLE:
+			_play_anim(&"run" if input_dir != Vector2.ZERO else &"idle")
 
+	velocity = _move_velocity + _knock
 	move_and_slide()
 
 
