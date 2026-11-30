@@ -1,14 +1,17 @@
 [gd_scene format=3 uid="uid://bbsg52ufokjm2"]
 
 [ext_resource type="Script" uid="uid://n0t3cknb8k80" path="res://mainmenu/main_menu.gd" id="1_06t4h"]
+[ext_resource type="Script" uid="uid://dynulhnyq5hpq" path="res://addons/kenyoni/qr_code/qr_code_rect.gd" id="2_d14xc"]
 
 [sub_resource type="SystemFont" id="SystemFont_62yky"]
+subpixel_positioning = 0
 
 [sub_resource type="LabelSettings" id="LabelSettings_mm1bc"]
 font = SubResource("SystemFont_62yky")
 font_size = 65
 
 [sub_resource type="SystemFont" id="SystemFont_6vnta"]
+subpixel_positioning = 0
 
 [sub_resource type="Theme" id="Theme_qwqyf"]
 default_font = SubResource("SystemFont_6vnta")
@@ -70,3 +73,29 @@ text = "SETTINGS"
 layout_mode = 2
 theme = SubResource("Theme_qwqyf")
 text = "EXIT"
+
+[node name="Control" type="Control" parent="CenterContainer/VBoxContainer" unique_id=1900761141]
+layout_mode = 2
+
+[node name="TextureRect" type="TextureRect" parent="CenterContainer/VBoxContainer/Control" unique_id=422095958]
+layout_mode = 0
+offset_right = 40.0
+offset_bottom = 40.0
+
+[node name="QRCodeRect" type="TextureRect" parent="CenterContainer/VBoxContainer/Control/TextureRect" unique_id=821401941]
+layout_mode = 0
+offset_right = 250.0
+offset_bottom = 250.0
+script = ExtResource("2_d14xc")
+auto_update = true
+mode = 1
+error_correction = 1
+use_eci = false
+data = ""
+auto_version = true
+auto_mask_pattern = true
+light_module_color = Color(1, 1, 1, 1)
+dark_module_color = Color(0, 0, 0, 1)
+auto_module_size = true
+quiet_zone_size = 4
+metadata/_custom_type_script = "uid://dynulhnyq5hpq"
