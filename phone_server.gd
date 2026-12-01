@@ -189,7 +189,10 @@ func _handle_message(
 func _join_player(peer_id: int, player_id: int) -> void:
 	var data: Dictionary = _peers[peer_id]
 	var socket: WebSocketPeer = data["socket"]
-
+	
+	if _skill_lists.has(player_id):
+		_send_to_player(player_id, {"t": "loadout", "skills": _skill_lists[player_id]})
+	
 	if data["player"] != 0:
 		return
 
@@ -267,3 +270,48 @@ func get_controller_url(player_id: int) -> String:
 
 func is_running() -> bool:
 	return _http.is_listening() and _server.is_listening()
+
+const SLOT_ORDER: Array[String] = ["style", "skill1", "skill2", "skill3", "mobility"]
+const ELEMENT_LOOK := {
+	"fire": {"icon": "🔥", "color": "#f27b52"},
+	"water": {"icon": "💧", "color": "#63aaff"},
+	"wind": {"icon": "🌪️", "color": "#69cba0"},
+	"earth": {"icon": "🪨", "color": "#c9a46b"},
+	"lightning": {"icon": "⚡", "color": "#e3c35b"},
+}
+
+var _skill_lists: Dictionary = {}   # {player_id: Array}
+
+
+# loadout: {"style": "res://...tscn", "skill1": "res://...tscn", ...}
+func send_loadout(player_id: int, loadout: Dictionary) -> void:
+	var list: Array = []
+	for slot in SLOT_ORDER:
+		if loadout.has(slot):
+			list.append(_describe_skill(slot, str(loadout[slot])))
+	_skill_lists[player_id] = list
+	_send_to_player(player_id, {"t": "loadout", "skills": list})
+
+
+func _describe_skill(slot: String, path: String) -> Dictionary:
+	var element := ""
+	for key in ELEMENT_LOOK:
+		if key in path.to_lower():
+			element = key
+			break
+	var look: Dictionary = ELEMENT_LOOK.get(element, {"icon": "✦", "color": "#cccccc"})
+	return {
+		"slot": slot,
+		"name": path.get_file().get_basename().capitalize(),
+		"icon": "👊" if slot == "style" else look["icon"],
+		"color": look["color"],
+		"aim": slot != "style",
+	}
+
+
+func _send_to_player(player_id: int, message: Dictionary) -> void:
+	for data in _peers.values():
+		var socket: WebSocketPeer = data["socket"]
+		if data["player"] == player_id \
+		and socket.get_ready_state() == WebSocketPeer.STATE_OPEN:
+			socket.send_text(JSON.stringify(message))

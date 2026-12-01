@@ -60,6 +60,7 @@ func _ready() -> void:
 		
 		fighter.modulate = PLAYER_COLORS.get(id, Color.WHITE)
 		fighter.equip_loadout(_loadouts.get(id, {}))
+		PhoneServer.send_loadout(id, _loadouts.get(id, {}))
 		fighter.died.connect(_on_fighter_died)
 
 		if hud and hud.has_method("bind_fighter"):
