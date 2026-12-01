@@ -24,8 +24,8 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-size_flags_horizontal = 3
-size_flags_vertical = 3
+size_flags_horizontal = 6
+size_flags_vertical = 6
 script = ExtResource("1_06t4h")
 
 [node name="ColorRect" type="ColorRect" parent="." unique_id=1015833788]
@@ -38,10 +38,13 @@ grow_vertical = 2
 color = Color(0.3317242, 0.35276267, 0.34768742, 1)
 
 [node name="CenterContainer" type="CenterContainer" parent="." unique_id=1495827916]
-layout_mode = 0
-offset_left = 254.0
-offset_right = 640.0
-offset_bottom = 304.0
+layout_mode = 1
+anchors_preset = 14
+anchor_top = 0.5
+anchor_right = 1.0
+anchor_bottom = 0.5
+offset_top = -152.0
+offset_bottom = 152.0
 grow_horizontal = 2
 grow_vertical = 2
 
@@ -50,6 +53,7 @@ layout_mode = 2
 
 [node name="player1" type="VBoxContainer" parent="CenterContainer/HBoxContainer" unique_id=1944693105]
 layout_mode = 2
+size_flags_horizontal = 3
 
 [node name="Title" type="Label" parent="CenterContainer/HBoxContainer/player1" unique_id=1841666268]
 layout_mode = 2
@@ -78,6 +82,7 @@ layout_mode = 2
 
 [node name="VBoxContainer" type="VBoxContainer" parent="CenterContainer/HBoxContainer" unique_id=510847045]
 layout_mode = 2
+size_flags_horizontal = 3
 
 [node name="Label" type="Label" parent="CenterContainer/HBoxContainer/VBoxContainer" unique_id=1030747115]
 layout_mode = 2
@@ -101,6 +106,7 @@ text = "EXIT"
 
 [node name="player2" type="VBoxContainer" parent="CenterContainer/HBoxContainer" unique_id=2025798487]
 layout_mode = 2
+size_flags_horizontal = 3
 
 [node name="Title" type="Label" parent="CenterContainer/HBoxContainer/player2" unique_id=1673856109]
 layout_mode = 2
