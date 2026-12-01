@@ -3,26 +3,15 @@ extends Control
 signal start_pressed
 signal settings_pressed
 
-@onready var play_button: Button = \
-	$CenterContainer/VBoxContainer/Button2
+@onready var play_button: Button =$CenterContainer/VBoxContainer/Button2
+@onready var settings_button: Button =$CenterContainer/VBoxContainer/Button3
+@onready var exit_button: Button =$CenterContainer/VBoxContainer/Button4
 
-@onready var settings_button: Button = \
-	$CenterContainer/VBoxContainer/Button3
+@onready var qr1 = $HBoxContainer/player1/QRCodeRect
+@onready var qr2 = $HBoxContainer/player2/QRCodeRect
 
-@onready var exit_button: Button = \
-	$CenterContainer/VBoxContainer/Button4
-
-@onready var qr1 = \
-	$PhonePanel/Player1/QRCodeRect
-
-@onready var qr2 = \
-	$PhonePanel/Player2/QRCodeRect
-
-@onready var status1: Label = \
-	$PhonePanel/Player1/Status
-
-@onready var status2: Label = \
-	$PhonePanel/Player2/Status
+@onready var status1: Label = $HBoxContainer/player1/Status
+@onready var status2: Label = $HBoxContainer/player2/Status
 
 
 func _ready() -> void:
@@ -56,8 +45,11 @@ func setup_qr() -> void:
 		qr2.hide()
 		return
 
-	qr1.data = url1
-	qr2.data = url2
+	qr1.data = url1.to_utf8_buffer()
+	qr2.data = url2.to_utf8_buffer()
+
+	qr1.update()
+	qr2.update()
 
 	print("P1 QR: ", url1)
 	print("P2 QR: ", url2)

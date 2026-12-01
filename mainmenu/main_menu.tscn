@@ -84,8 +84,11 @@ layout_mode = 2
 
 [node name="Title" type="Label" parent="HBoxContainer/player1" unique_id=1841666268]
 layout_mode = 2
+text = "PLAYER 1"
 
 [node name="QRCodeRect" type="TextureRect" parent="HBoxContainer/player1" unique_id=1631905385]
+custom_minimum_size = Vector2(250, 250)
+custom_maximum_size = Vector2(250, 250)
 layout_mode = 2
 script = ExtResource("2_d14xc")
 auto_update = true
@@ -109,8 +112,10 @@ layout_mode = 2
 
 [node name="Title" type="Label" parent="HBoxContainer/player2" unique_id=1673856109]
 layout_mode = 2
+text = "PLAYER 2"
 
 [node name="QRCodeRect" type="TextureRect" parent="HBoxContainer/player2" unique_id=984847448]
+custom_minimum_size = Vector2(250, 250)
 custom_maximum_size = Vector2(250, 250)
 layout_mode = 2
 script = ExtResource("2_d14xc")

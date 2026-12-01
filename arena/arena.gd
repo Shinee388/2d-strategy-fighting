@@ -48,7 +48,16 @@ func _ready() -> void:
 		var id := fighter.player_id
 		fighters[id] = fighter
 		_spawns[id] = _find_spawn(id, fighter.global_position)
+		if PhoneServer.is_player_connected(id):
+			var network := NetworkController.new()
 
+			fighter.set_controller(network)
+			PhoneServer.register_controller(id, network)
+
+			print("Player ", id, ": Phone Controller")
+		else:
+			print("Player ", id, ": Keyboard Controller")
+		
 		fighter.modulate = PLAYER_COLORS.get(id, Color.WHITE)
 		fighter.equip_loadout(_loadouts.get(id, {}))
 		fighter.died.connect(_on_fighter_died)

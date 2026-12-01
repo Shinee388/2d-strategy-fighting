@@ -231,3 +231,39 @@ func _remove_peer(peer_id: int) -> void:
 		controller.release_all()
 
 	player_disconnected.emit(player_id)
+
+func get_local_ip() -> String:
+	for address in IP.get_local_addresses():
+		if address.begins_with("192.168."):
+			return address
+
+	for address in IP.get_local_addresses():
+		if address.begins_with("10."):
+			return address
+
+		var parts := address.split(".")
+
+		if parts.size() == 4 and parts[0] == "172":
+			var second := int(parts[1])
+
+			if second >= 16 and second <= 31:
+				return address
+
+	return ""
+
+
+func get_controller_url(player_id: int) -> String:
+	var ip := get_local_ip()
+
+	if ip.is_empty():
+		return ""
+
+	return "http://%s:%d/?player=%d" % [
+		ip,
+		HTTP_PORT,
+		player_id
+	]
+
+
+func is_running() -> bool:
+	return _http.is_listening() and _server.is_listening()
