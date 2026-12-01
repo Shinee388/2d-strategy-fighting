@@ -1,12 +1,302 @@
-<!doctype html><html lang="mn"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Fighter Controller</title><style>
-*{box-sizing:border-box;user-select:none;-webkit-user-select:none}body{margin:0;background:#000;color:#eee;font:14px system-ui;overflow:hidden}#field{position:fixed;inset:0;touch-action:none}header{position:fixed;top:max(10px,env(safe-area-inset-top));left:12px;right:12px;display:flex;align-items:center;gap:8px;z-index:4}button,select{background:#151515;color:#eee;border:1px solid #555;border-radius:9px;padding:9px;font:inherit}#status{margin-left:auto;color:#aaa}#settings{position:fixed;top:54px;left:12px;z-index:5;background:#151515;border:1px solid #555;border-radius:12px;padding:12px;width:min(285px,90vw);max-height:75dvh;overflow:auto}#settings label{display:flex;justify-content:space-between;gap:8px;margin:10px 0;align-items:center}input[type=range]{width:125px}#settings[hidden]{display:none}.group{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:12px}.pad{width:var(--size);height:var(--size);position:relative;border:2px solid #565656;border-radius:50%;background:#0d0d0d;touch-action:none}.pad:before,.pad:after{content:'';position:absolute;background:#252525;pointer-events:none}.pad:before{height:1px;left:8%;right:8%;top:50%}.pad:after{width:1px;top:8%;bottom:8%;left:50%}.stick{position:absolute;left:50%;top:50%;width:36%;height:36%;border:2px solid #aaa;background:#454545;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none;z-index:1}.label{font-size:11px;letter-spacing:2px;color:#888}.skills{display:flex;gap:7px;justify-content:center;flex-wrap:wrap;max-width:280px}.skill{width:clamp(42px,8vw,58px);height:clamp(42px,8vw,58px);padding:0;border-radius:50%;font-weight:650;color:var(--color);border-color:var(--color);background:#101010}.skill.selected{box-shadow:0 0 0 2px var(--color);background:#292929}.extras{display:flex;gap:8px}.extras button{min-width:65px;touch-action:none}.extras button:active{background:#444}#hint{position:absolute;bottom:max(8px,env(safe-area-inset-bottom));left:0;right:0;text-align:center;font-size:11px;color:#777;pointer-events:none} @media (orientation:portrait){#hint:after{content:' · Утсаа хөндлөн эргүүлээрэй'}}
-</style></head><body><div id="field"><div class="group" id="moveGroup"><div class="pad" id="move"><div class="stick"></div></div><div class="label">MOVE</div></div><div class="group" id="aimGroup"><div class="skills"><button class="skill selected" data-slot="skill1" style="--color:#f27b52">1</button><button class="skill" data-slot="skill2" style="--color:#63aaff">2</button><button class="skill" data-slot="skill3" style="--color:#e3c35b">3</button><button class="skill" data-slot="mobility" style="--color:#69cba0" id="fourth">4</button></div><div class="pad" id="aim"><div class="stick"></div></div><div class="label" id="aimLabel">AIM · RELEASE TO CAST</div><div class="extras"><button id="style">STYLE</button><button id="dash">DASH</button></div></div><div id="hint">Зүүн: хөдөлгөөн · Баруун: шид сонгоод чиглүүлж суллах</div></div><header><button id="gear" aria-label="Settings">⚙</button><select id="player"><option value="1">Player 1</option><option value="2">Player 2</option></select><button id="connect">Connect</button><span id="status">Offline</span></header><section id="settings" hidden><strong>Controller тохиргоо</strong><div id="ranges"></div><label>4 дэх товч <input id="fourToggle" type="checkbox"></label><button id="reset">Reset</button> <button id="done">Done</button></section><script>
-const $=id=>document.getElementById(id);const defaults={moveX:23,moveY:58,moveSize:190,aimX:76,aimY:57,aimSize:116,four:false};let cfg={...defaults};try{cfg={...cfg,...JSON.parse(localStorage.getItem('fighter-layout')||'{}')}}catch{};let socket=null,joined=false,selected='skill1',mv={x:0,y:0},av={x:0,y:0},lastAim={x:0,y:0};const held=new Map();let aimSlot=null;const padReset=[];
-function send(t,data={}){if(socket?.readyState===WebSocket.OPEN){socket.send(JSON.stringify({t,...data}))}}function input(t,data){if(joined)send(t,data)}function press(slot,dir={}){input('p',{s:slot,...dir})}function release(slot){input('r',{s:slot})}
-function resetInput(){for(const reset of padReset)reset();mv={x:0,y:0};av={x:0,y:0};lastAim={x:0,y:0};aimSlot=null;input('m',mv);input('a',av);for(const slot of held.values())release(slot);held.clear()}
-function connect(){if(socket&&socket.readyState<2){resetInput();socket.close();return}if(location.protocol==='file:'){ $('status').textContent='Open via Godot server';return}const ws=new WebSocket(`${location.protocol==='https:'?'wss':'ws'}://${location.hostname}:8081`);socket=ws;joined=false;$('status').textContent='Connecting';$('connect').textContent='Disconnect';ws.onopen=()=>send('join',{id:Number($('player').value)});ws.onmessage=e=>{try{const m=JSON.parse(e.data);if(m.t==='joined'){joined=true;$('status').textContent=`P${m.id} connected`; $('player').disabled=true}if(m.t==='error'){$('status').textContent=m.message;ws.close()}}catch{}};ws.onclose=()=>{if(socket!==ws)return;joined=false;resetInput();$('status').textContent='Offline';$('connect').textContent='Connect';$('player').disabled=false};ws.onerror=()=>{$('status').textContent='Connection error'}}$('connect').onclick=connect;setInterval(()=>{if(joined){input('m',mv);input('ping')}},33);
-function makePad(id,onMove,onEnd,onStart=()=>{}){const el=$(id),stick=el.querySelector('.stick');let pid=null,v={x:0,y:0};function update(e){const r=el.getBoundingClientRect(),radius=r.width*.32;let x=(e.clientX-r.left-r.width/2)/radius,y=(e.clientY-r.top-r.height/2)/radius,n=Math.max(1,Math.hypot(x,y));v={x:x/n,y:y/n};stick.style.transform=`translate(-50%,-50%) translate(${v.x*radius}px,${v.y*radius}px)`;onMove(v)}function clear(){const old=pid;pid=null;v={x:0,y:0};stick.style.transform='translate(-50%,-50%)';if(old!==null&&el.hasPointerCapture(old))el.releasePointerCapture(old)}el.onpointerdown=e=>{if(pid!==null)return;pid=e.pointerId;el.setPointerCapture(pid);onStart();update(e)};el.onpointermove=e=>{if(e.pointerId===pid)update(e)};el.onpointerup=e=>{if(e.pointerId!==pid)return;update(e);const final=v;clear();onEnd(final,false)};const cancel=e=>{if(e.pointerId!==pid)return;clear();onEnd({x:0,y:0},true)};el.onpointercancel=cancel;el.onlostpointercapture=cancel;padReset.push(clear)}
-makePad('move',v=>{mv=v},()=>{mv={x:0,y:0};input('m',mv)});makePad('aim',v=>{av=v;if(Math.hypot(v.x,v.y)>.2){lastAim=v;input('a',v)}},(v,cancel)=>{if(!cancel&&aimSlot&&Math.hypot(v.x,v.y)>.2){press(aimSlot,v);release(aimSlot)}aimSlot=null;av={x:0,y:0};input('a',av)},()=>{aimSlot=selected;lastAim={x:0,y:0}});
-function select(slot){selected=slot;document.querySelectorAll('.skill').forEach(b=>b.classList.toggle('selected',b.dataset.slot===slot))}document.querySelectorAll('.skill').forEach(b=>b.onpointerdown=()=>select(b.dataset.slot));for(const [id,slot] of [['style','style'],['dash','mobility']]){const b=$(id);b.onpointerdown=e=>{if(held.has(e.pointerId))return;b.setPointerCapture(e.pointerId);held.set(e.pointerId,slot);press(slot)};const up=e=>{if(held.get(e.pointerId)!==slot)return;held.delete(e.pointerId);release(slot)};b.onpointerup=up;b.onpointercancel=up;b.onlostpointercapture=up}
-const fields=[['moveX','Move X',12,85],['moveY','Move Y',24,80],['moveSize','Move хэмжээ',90,250],['aimX','Aim X',15,88],['aimY','Aim Y',30,75],['aimSize','Aim хэмжээ',65,180]];function apply(){for(const p of ['move','aim']){const g=$(p+'Group');g.style.left=cfg[p+'X']+'%';g.style.top=cfg[p+'Y']+'%';$(p).style.setProperty('--size',Math.min(cfg[p+'Size'],innerHeight*(p==='move'?.55:.37),innerWidth*.38)+'px')} $('fourth').hidden=!cfg.four;$('dash').hidden=cfg.four;if(!cfg.four&&selected==='mobility')select('skill1');try{localStorage.setItem('fighter-layout',JSON.stringify(cfg))}catch{}}function settings(){ $('ranges').replaceChildren();for(const [key,label,min,max] of fields){const l=document.createElement('label'),r=document.createElement('input');l.textContent=label;r.type='range';r.min=min;r.max=max;r.value=cfg[key];r.oninput=()=>{cfg[key]=Number(r.value);apply()};l.append(r);$('ranges').append(l)}$('fourToggle').checked=cfg.four} $('fourToggle').onchange=e=>{cfg.four=e.target.checked;apply()};$('gear').onclick=()=>{resetInput();$('settings').hidden=!$('settings').hidden};$('done').onclick=()=>{$('settings').hidden=true};$('reset').onclick=()=>{cfg={...defaults};settings();apply()};window.addEventListener('resize',()=>{resetInput();apply()});window.addEventListener('blur',resetInput);window.addEventListener('pagehide',resetInput);document.addEventListener('visibilitychange',()=>{if(document.hidden)resetInput()});settings();apply();
-</script></body></html>
+<!doctype html><html lang="mn">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"
+        ><title>Fighter Controller</title>
+        <style>
+            *{  box-sizing:border-box;
+                user-select:none;
+                -webkit-user-select:none
+            }
+            body{margin:0;background:#000;
+                color:#eee;
+                font:14px system-ui;
+                overflow:hidden
+                }
+            #field{position:fixed;
+                inset:0;
+                touch-action:none
+            }
+            header{position:fixed;
+                top:max(10px,env(safe-area-inset-top));
+                left:12px;
+                right:12px;
+                display:flex;
+                align-items:center;
+                gap:8px;z-index:4
+            }button,select{background:#151515;color:#eee;border:1px solid #555;border-radius:9px;padding:9px;font:inherit}#status{margin-left:auto;color:#aaa}#settings{position:fixed;top:54px;left:12px;z-index:5;background:#151515;border:1px solid #555;border-radius:12px;padding:12px;width:min(285px,90vw);max-height:75dvh;overflow:auto}#settings label{display:flex;justify-content:space-between;gap:8px;margin:10px 0;align-items:center}input[type=range]{width:125px}#settings[hidden]{display:none}.group{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:12px}.pad{width:var(--size);height:var(--size);position:relative;border:2px solid #565656;border-radius:50%;background:#0d0d0d;touch-action:none}.pad:before,.pad:after{content:'';position:absolute;background:#252525;pointer-events:none}.pad:before{height:1px;left:8%;right:8%;top:50%}.pad:after{width:1px;top:8%;bottom:8%;left:50%}.stick{position:absolute;left:50%;top:50%;width:36%;height:36%;border:2px solid #aaa;background:#454545;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none;z-index:1}.label{font-size:11px;letter-spacing:2px;color:#888}.skills{display:flex;gap:7px;justify-content:center;flex-wrap:wrap;max-width:280px}.skill{width:clamp(42px,8vw,58px);height:clamp(42px,8vw,58px);padding:0;border-radius:50%;font-weight:650;color:var(--color);border-color:var(--color);background:#101010}.skill.selected{box-shadow:0 0 0 2px var(--color);background:#292929}.extras{display:flex;gap:8px}.extras button{min-width:65px;touch-action:none}.extras button:active{background:#444}#hint{position:absolute;bottom:max(8px,env(safe-area-inset-bottom));left:0;right:0;text-align:center;font-size:11px;color:#777;pointer-events:none} @media (orientation:portrait){#hint:after{content:' · Утсаа хөндлөн эргүүлээрэй'}}
+        </style>
+    </head>
+    <body>
+        <div id="field">
+            <div class="group" id="moveGroup">
+                <div class="pad" id="move">
+                    <div class="stick">
+                    </div>
+                </div>
+                <div class="label">MOVE</div>
+            </div>
+            <div class="group" id="aimGroup">
+                <div class="skills">
+                    <button class="skill selected" data-slot="skill1" style="--color:#f27b52">1</button>
+                    <button class="skill" data-slot="skill2" style="--color:#63aaff">2</button>
+                    <button class="skill" data-slot="skill3" style="--color:#e3c35b">3</button>
+                    <button class="skill" data-slot="mobility" style="--color:#69cba0" id="fourth">4</button>
+                </div>
+                <div class="pad" id="aim">
+                    <div class="stick"></div>
+                </div>
+                <div class="label" id="aimLabel">AIM · RELEASE TO CAST</div>
+                <div class="extras">
+                    <button id="style">STYLE</button>
+                    <button id="dash">DASH</button>
+                </div>
+            </div>
+            <div id="hint">Зүүн: хөдөлгөөн · Баруун: шид сонгоод чиглүүлж суллах</div>
+        </div>
+        <header>
+            <button id="gear" aria-label="Settings">⚙</button>
+            <select id="player">
+                <option value="1">Player 1</option>
+                <option value="2">Player 2</option>
+            </select>
+            <button id="connect">Connect</button>
+            <span id="status">Offline</span>
+        </header>
+        <section id="settings" hidden>
+            <strong>Controller тохиргоо</strong>
+            <div id="ranges"></div>
+            <label>4 дэх товч 
+            <input id="fourToggle" type="checkbox">
+            </label>
+            <button id="reset">Reset</button>
+            <button id="done">Done</button>
+        </section>
+    <script>
+    const $=id=>document.getElementById(id);
+    const defaults={moveX:23,moveY:58,moveSize:190,aimX:76,aimY:57,aimSize:116,four:false};
+    let cfg={...defaults};
+        try{cfg={...cfg,...JSON.parse(localStorage.getItem('fighter-layout')||'{}')}}catch{};
+    let socket=null,joined=false,selected='skill1',mv={x:0,y:0},av={x:0,y:0},lastAim={x:0,y:0};const held=new Map();
+    let aimSlot=null;const padReset=[];
+    
+    function send(t,data={}){
+        if(socket?.readyState===WebSocket.OPEN){
+            socket.send(JSON.stringify({t,...data
+            }))}
+    }
+    function input(t,data){
+        if(joined)send(t,data)
+    }
+    function press(slot,dir={}){
+        input('p',{s:slot,...dir})
+    }
+    function release(slot){input('r',{s:slot})}
+    function resetInput(){
+        for(const reset of padReset)reset();
+            mv={x:0,y:0};
+            av={x:0,y:0};
+            lastAim={x:0,y:0};
+            aimSlot=null;
+            input('m',mv);
+            input('a',av);
+            for(const slot of held.values())release(slot);held.clear()
+    }
+    function connect(){
+        if(socket&&socket.readyState<2){
+            resetInput();
+            socket.close();
+            return
+        }
+        if(location.protocol==='file:'){
+             $('status').textContent='Open via Godot server';
+             return
+            }
+        const ws=new WebSocket(`${location.protocol==='https:'?'wss':'ws'}://${location.hostname}:8081`);
+        socket=ws;
+        joined=false;
+        $('status').textContent='Connecting';
+        $('connect').textContent='Disconnect';
+        ws.onopen=()=>send('join',{id:Number($('player').value)});
+        ws.onmessage=e=>{
+            try{const m=JSON.parse(e.data);
+                if(m.t==='joined'){
+                    joined=true;
+                    $('status').textContent=`P${m.id} connected`;
+                    $('player').disabled=true
+                }
+                if(m.t==='error'){
+                    $('status').textContent=m.message;
+                    ws.close()
+                }
+            }
+            catch{}
+        };
+        ws.onclose=()=>{
+            if(socket!==ws) return;
+            joined=false;
+            resetInput();
+            $('status').textContent='Offline';
+            $('connect').textContent='Connect';
+            $('player').disabled=false};
+            ws.onerror=()=>{
+                $('status').textContent='Connection error'
+            }
+        }
+        $('connect').onclick=connect;
+        setInterval(()=>{
+            if(joined){input('m',mv);
+            input('ping')}
+            },33);
+    function makePad(id,onMove,onEnd,onStart=()=>{}){
+        const el=$(id),stick=el.querySelector('.stick');
+        let pid=null,v={x:0,y:0};
+        function update(e){
+            const r=el.getBoundingClientRect(),radius=r.width*.32;
+            let x=(e.clientX-r.left-r.width/2)/radius,y=(e.clientY-r.top-r.height/2)/radius,n=Math.max(1,Math.hypot(x,y));
+            v={x:x/n,y:y/n};
+            stick.style.transform=`translate(-50%,-50%) translate(${v.x*radius}px,${v.y*radius}px)`;
+            onMove(v)
+        }
+        function clear(){
+            const old=pid;
+            pid=null;
+            v={x:0,y:0};
+            stick.style.transform='translate(-50%,-50%)';
+            if(old!==null&&el.hasPointerCapture(old))el.releasePointerCapture(old)
+        }
+        el.onpointerdown=e=>{
+            if(pid!==null)return;
+            pid=e.pointerId;el.setPointerCapture(pid);
+            onStart();
+            update(e)};
+            el.onpointermove=e=>{
+                if(e.pointerId===pid)update(e)
+            };
+            el.onpointerup=e=>{
+                if(e.pointerId!==pid)return;
+                update(e);
+                const final=v;clear();
+                onEnd(final,false)};
+                const cancel=e=>{
+                    if(e.pointerId!==pid)return;
+                    clear();
+                    onEnd({x:0,y:0},true)
+                };
+            el.onpointercancel=cancel;
+            el.onlostpointercapture=cancel;
+            padReset.push(clear)
+    }
+    makePad('move',v=>{mv=v},
+        ()=>{
+            mv={x:0,y:0};
+            input('m',mv)
+        });
+        makePad('aim',
+            v=>{
+                av=v;
+                if(Math.hypot(v.x,v.y)>.2){
+                    lastAim=v;
+                    input('a',v)
+                }
+            },
+            (v,cancel)=>{
+                if(!cancel&&aimSlot&&Math.hypot(v.x,v.y)>.2){
+                    press(aimSlot,v);
+                    release(aimSlot)
+                }
+                aimSlot=null;
+                av={x:0,y:0};
+                input('a',av)},
+                ()=>{
+                    aimSlot=selected;lastAim={x:0,y:0}
+                });
+
+    function select(slot){
+        selected=slot;
+        document.querySelectorAll('.skill').forEach(b=>b.classList.toggle('selected',b.dataset.slot===slot))
+    }
+    document.querySelectorAll('.skill').forEach(b=>b.onpointerdown=()=>select(b.dataset.slot));
+    for(const [id,slot] of [['style','style'],['dash','mobility']]){
+        const b=$(id);
+        b.onpointerdown=e=>{
+            if(held.has(e.pointerId))return;
+            b.setPointerCapture(e.pointerId);
+            held.set(e.pointerId,slot);
+            press(slot)};
+            const up=e=>{
+                if(held.get(e.pointerId)!==slot)return;
+                held.delete(e.pointerId);
+                release(slot)};
+                b.onpointerup=up;
+                b.onpointercancel=up;
+                b.onlostpointercapture=up
+            }
+    const fields=[
+        ['moveX','Move X',12,85],
+        ['moveY','Move Y',24,80],
+        ['moveSize','Move хэмжээ',90,250],
+        ['aimX','Aim X',15,88],
+        ['aimY','Aim Y',30,75],
+        ['aimSize','Aim хэмжээ',65,180]
+        ];
+    function apply(){
+        for(const p of ['move','aim']){
+            const g=$(p+'Group');
+            g.style.left=cfg[p+'X']+'%';
+            g.style.top=cfg[p+'Y']+'%';
+            $(p).style.setProperty('--size',Math.min(cfg[p+'Size'],innerHeight*(p==='move'?.55:.37),innerWidth*.38)+'px')
+        }
+        $('fourth').hidden=!cfg.four;
+        $('dash').hidden=cfg.four;
+        if(!cfg.four&&selected==='mobility') select('skill1');
+        try{
+            localStorage.setItem('fighter-layout',JSON.stringify(cfg))
+        }
+        catch{}
+    }
+    function settings(){
+        $('ranges').replaceChildren();
+        for(const [key,label,min,max] of fields){
+            const l=document.createElement('label'),r=document.createElement('input');
+            l.textContent=label;
+            r.type='range';
+            r.min=min;
+            r.max=max;
+            r.value=cfg[key];
+            r.oninput=()=>{
+                cfg[key]=Number(r.value);
+                apply()};
+                l.append(r);
+                $('ranges').append(l)}$('fourToggle').checked=cfg.four
+    }
+    $('fourToggle').onchange=e=>{
+        cfg.four=e.target.checked;apply()
+    };
+    $('gear').onclick=()=>{
+        resetInput();
+        $('settings').hidden=!$('settings').hidden
+    };
+    $('done').onclick=()=>{
+        $('settings').hidden=true};
+        $('reset').onclick=()=>{
+            cfg={...defaults};settings();
+            apply()
+            };
+        window.addEventListener('resize',()=>{resetInput();apply()});
+        window.addEventListener('blur',resetInput);
+        window.addEventListener('pagehide',resetInput);
+        document.addEventListener('visibilitychange',()=>{if(document.hidden)resetInput()});
+        settings();
+        apply();
+        const params = new URLSearchParams(
+            window.location.search
+        );
+        const qrPlayerId = params.get("player");
+        if (qrPlayerId === "1" || qrPlayerId === "2") {
+            $("player").value = qrPlayerId;
+            connect();
+        }
+    </script>
+    </body>
+</html>

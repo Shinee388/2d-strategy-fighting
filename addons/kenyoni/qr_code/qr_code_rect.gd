@@ -20,7 +20,7 @@ var use_eci: bool:
 var eci_value: int:
 	set = set_eci_value,
 	get = get_eci_value
-var data: Variant = "https://google.com":
+var data: Variant = "":
 	set = set_data,
 	get = get_data
 ## Automatically update the QR Code when a property changes.

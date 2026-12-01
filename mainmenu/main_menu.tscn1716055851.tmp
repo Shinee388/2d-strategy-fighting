@@ -1,0 +1,131 @@
+[gd_scene format=3 uid="uid://bbsg52ufokjm2"]
+
+[ext_resource type="Script" uid="uid://n0t3cknb8k80" path="res://mainmenu/main_menu.gd" id="1_06t4h"]
+[ext_resource type="Script" uid="uid://dynulhnyq5hpq" path="res://addons/kenyoni/qr_code/qr_code_rect.gd" id="2_d14xc"]
+
+[sub_resource type="SystemFont" id="SystemFont_62yky"]
+subpixel_positioning = 0
+
+[sub_resource type="LabelSettings" id="LabelSettings_mm1bc"]
+font = SubResource("SystemFont_62yky")
+font_size = 65
+
+[sub_resource type="SystemFont" id="SystemFont_6vnta"]
+subpixel_positioning = 0
+
+[sub_resource type="Theme" id="Theme_qwqyf"]
+default_font = SubResource("SystemFont_6vnta")
+default_font_size = 36
+
+[node name="MainMenu" type="Control" unique_id=1459881614]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+script = ExtResource("1_06t4h")
+
+[node name="ColorRect" type="ColorRect" parent="." unique_id=1015833788]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+color = Color(0.3317242, 0.35276267, 0.34768742, 1)
+
+[node name="CenterContainer" type="CenterContainer" parent="." unique_id=1495827916]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -20.0
+offset_top = -35.5
+offset_right = 20.0
+offset_bottom = 35.5
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="VBoxContainer" type="VBoxContainer" parent="CenterContainer" unique_id=1565458708]
+layout_mode = 2
+
+[node name="Label" type="Label" parent="CenterContainer/VBoxContainer" unique_id=590513332]
+layout_mode = 2
+text = "MAIN MENU"
+label_settings = SubResource("LabelSettings_mm1bc")
+
+[node name="Button2" type="Button" parent="CenterContainer/VBoxContainer" unique_id=1357362812]
+layout_mode = 2
+theme = SubResource("Theme_qwqyf")
+text = "PLAY"
+
+[node name="Button3" type="Button" parent="CenterContainer/VBoxContainer" unique_id=728530399]
+layout_mode = 2
+theme = SubResource("Theme_qwqyf")
+text = "SETTINGS"
+
+[node name="Button4" type="Button" parent="CenterContainer/VBoxContainer" unique_id=1465465204]
+layout_mode = 2
+theme = SubResource("Theme_qwqyf")
+text = "EXIT"
+
+[node name="HBoxContainer" type="HBoxContainer" parent="." unique_id=210755233]
+layout_mode = 0
+offset_right = 40.0
+offset_bottom = 40.0
+
+[node name="player1" type="VBoxContainer" parent="HBoxContainer" unique_id=1944693105]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="HBoxContainer/player1" unique_id=1841666268]
+layout_mode = 2
+
+[node name="QRCodeRect" type="TextureRect" parent="HBoxContainer/player1" unique_id=1631905385]
+layout_mode = 2
+script = ExtResource("2_d14xc")
+auto_update = true
+mode = 4
+error_correction = 1
+use_eci = false
+data = PackedByteArray()
+auto_version = true
+auto_mask_pattern = true
+light_module_color = Color(1, 1, 1, 1)
+dark_module_color = Color(0, 0, 0, 1)
+auto_module_size = true
+quiet_zone_size = 4
+metadata/_custom_type_script = "uid://dynulhnyq5hpq"
+
+[node name="Status" type="Label" parent="HBoxContainer/player1" unique_id=298918251]
+layout_mode = 2
+
+[node name="player2" type="VBoxContainer" parent="HBoxContainer" unique_id=2025798487]
+layout_mode = 2
+
+[node name="Title" type="Label" parent="HBoxContainer/player2" unique_id=1673856109]
+layout_mode = 2
+
+[node name="QRCodeRect" type="TextureRect" parent="HBoxContainer/player2" unique_id=984847448]
+custom_maximum_size = Vector2(250, 250)
+layout_mode = 2
+script = ExtResource("2_d14xc")
+auto_update = true
+mode = 4
+error_correction = 1
+use_eci = false
+data = PackedByteArray()
+auto_version = true
+auto_mask_pattern = true
+light_module_color = Color(1, 1, 1, 1)
+dark_module_color = Color(0, 0, 0, 1)
+auto_module_size = true
+quiet_zone_size = 4
+metadata/_custom_type_script = "uid://dynulhnyq5hpq"
+
+[node name="Status" type="Label" parent="HBoxContainer/player2" unique_id=816075725]
+layout_mode = 2
