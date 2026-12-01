@@ -3,15 +3,15 @@ extends Control
 signal start_pressed
 signal settings_pressed
 
-@onready var play_button: Button =$CenterContainer/VBoxContainer/Button2
-@onready var settings_button: Button =$CenterContainer/VBoxContainer/Button3
-@onready var exit_button: Button =$CenterContainer/VBoxContainer/Button4
+@onready var play_button: Button =$CenterContainer/HBoxContainer/VBoxContainer/Button2
+@onready var settings_button: Button =$CenterContainer/HBoxContainer/VBoxContainer/Button3
+@onready var exit_button: Button =$CenterContainer/HBoxContainer/VBoxContainer/Button4
 
-@onready var qr1 = $HBoxContainer/player1/QRCodeRect
-@onready var qr2 = $HBoxContainer/player2/QRCodeRect
+@onready var qr1 = $CenterContainer/HBoxContainer/player1/QRCodeRect
+@onready var qr2 = $CenterContainer/HBoxContainer/player2/QRCodeRect
 
-@onready var status1: Label = $HBoxContainer/player1/Status
-@onready var status2: Label = $HBoxContainer/player2/Status
+@onready var status1: Label = $CenterContainer/HBoxContainer/player1/Status
+@onready var status2: Label = $CenterContainer/HBoxContainer/player2/Status
 
 
 func _ready() -> void:
