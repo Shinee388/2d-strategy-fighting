@@ -1,60 +1,48 @@
 class_name AimIndicator
 extends Node2D
 
-var current_skill: BaseSkill
-var preview: MeshInstance2D
+@export var arrow_length: float = 40.0
+@export var arrow_offset: float = 15.0
+@export var arrow_head_size: float = 8.0
+@export var arrow_width: float = 2.0
+@export var arrow_color := Color(1, 1, 1, 0.6)
+@export var deadzone: float = 0.2
 
 
-func show_aim(
-	skill: BaseSkill,
-	direction: Vector2
-) -> void:
+func _ready() -> void:
+	hide()
 
-	if skill == null or skill.aim_mesh == null:
+
+func show_aim(direction: Vector2) -> void:
+	if direction.length() < deadzone:
 		hide_aim()
 		return
-
-	if direction.length() < 0.2:
-		hide_aim()
-		return
-
-	if current_skill != skill \
-	or not is_instance_valid(preview):
-		create_preview(skill)
 
 	global_rotation = direction.angle()
 	show()
-
-
-func create_preview(skill: BaseSkill) -> void:
-	clear_preview()
-
-	current_skill = skill
-
-	preview = MeshInstance2D.new()
-
-	preview.mesh = skill.aim_mesh.mesh
-	preview.texture = skill.aim_mesh.texture
-
-	preview.position = Vector2(skill.aim_offset, 0)
-	preview.scale = skill.aim_mesh.scale * skill.aim_scale
-
-	preview.self_modulate = Color(
-		0.8, 0.8, 0.8,
-		skill.aim_opacity
-	)
-
-	add_child(preview)
 
 
 func hide_aim() -> void:
 	hide()
 
 
-func clear_preview() -> void:
-	if is_instance_valid(preview):
-		remove_child(preview)
-		preview.queue_free()
+func _draw() -> void:
+	var start := Vector2(arrow_offset, 0)
+	var end := start + Vector2(arrow_length, 0)
 
-	preview = null
-	current_skill = null
+	draw_line(
+		start, end,
+		arrow_color, arrow_width, true
+	)
+
+	draw_line(
+		end,
+		end + Vector2(-arrow_head_size, -arrow_head_size),
+		arrow_color, arrow_width, true
+	)
+
+	draw_line(
+		end,
+		end + Vector2(-arrow_head_size, arrow_head_size),
+		arrow_color, arrow_width, true
+	)

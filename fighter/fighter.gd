@@ -58,7 +58,7 @@ var _ready_at: Dictionary = {}               # {slot: cooldown дуусах ца
 # Анимац нь заавал биш: node байхгүй эсвэл animation нь байхгүй бол алгасна
 @onready var _anim_player: AnimationPlayer = get_node_or_null("AnimationPlayer")
 @onready var _anim_sprite: AnimatedSprite2D = get_node_or_null("AnimatedSprite2D")
-
+@onready var aim_indicator: AimIndicator = $AimIndicator
 
 func _ready() -> void:
 	health = max_health
@@ -384,12 +384,15 @@ func reset_for_match(spawn_pos: Vector2) -> void:
 # ---------------- Movement ----------------
 
 func _physics_process(delta: float) -> void:
+	update_aim()
+	
 	if not fighting:
 		_knock = Vector2.ZERO
 		_move_velocity = Vector2.ZERO
 		velocity = Vector2.ZERO
 		move_and_slide()
 		return
+
 
 	_knock = _knock.move_toward(Vector2.ZERO, knockback_decay * delta)
 
@@ -430,3 +433,18 @@ func _play_anim(anim: StringName) -> void:
 
 func _now() -> float:
 	return Time.get_ticks_msec() / 1000.0
+
+func update_aim() -> void:
+	if not fighting or not alive:
+		aim_indicator.hide_aim()
+		return
+
+	if state == State.STUNNED:
+		aim_indicator.hide_aim()
+		return
+
+	if not is_instance_valid(_controller):
+		aim_indicator.hide_aim()
+		return
+
+	aim_indicator.show_aim(_controller.get_aim())
