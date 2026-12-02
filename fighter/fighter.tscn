@@ -1,6 +1,7 @@
 [gd_scene format=3 uid="uid://dmmjc5agpgjpm"]
 
 [ext_resource type="Script" uid="uid://c7pp6bikk1em8" path="res://fighter/fighter.gd" id="1_lj1wu"]
+[ext_resource type="Script" uid="uid://dhr3lbbkgi2v7" path="res://fighter/aim_indicator.gd" id="2_o7hyf"]
 
 [sub_resource type="SphereMesh" id="SphereMesh_qfruc"]
 radius = 10.0
@@ -27,3 +28,6 @@ shape = SubResource("CircleShape2D_rjhxl")
 [node name="mobility" type="Node2D" parent="." unique_id=1661206802]
 
 [node name="skill3" type="Node2D" parent="." unique_id=1541400194]
+
+[node name="AimIndicator" type="Node2D" parent="." unique_id=1084354775]
+script = ExtResource("2_o7hyf")
