@@ -6,508 +6,540 @@
 <title>Fighter Controller</title>
 <style>
 *{box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
-html,body{position:fixed;inset:0;width:100%;height:100%;margin:0;background:#000;color:#eee;font:14px system-ui;overflow:hidden;overscroll-behavior:none;touch-action:none}
-#field{position:fixed;left:0;top:0;width:100%;height:100%;touch-action:none}
+html,body{position:fixed;inset:0;width:100%;height:100%;margin:0;background:#000;color:#eee;font:14px system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;touch-action:none}
 #safe{position:fixed;inset:0;visibility:hidden;pointer-events:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
-header{position:fixed;top:max(8px,env(safe-area-inset-top));left:max(10px,env(safe-area-inset-left));right:max(10px,env(safe-area-inset-right));display:flex;align-items:center;gap:6px;z-index:4}
-button,select{background:#151515;color:#eee;border:1px solid #555;border-radius:9px;padding:8px;font:inherit}
-header button,header select{padding:7px 9px}
-#status{margin-left:auto;color:#aaa;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
-#settings{position:fixed;top:56px;left:12px;z-index:5;background:#151515;border:1px solid #555;border-radius:12px;padding:12px;width:min(285px,90vw);max-height:calc(100% - 70px);overflow:auto;touch-action:manipulation}
-#settings label{display:flex;justify-content:space-between;gap:8px;margin:10px 0;align-items:center}
-#settings small{display:block;color:#888;margin:8px 0}
-#settings button{margin:2px 2px 0 0}
-input[type=range]{width:125px}
-#settings[hidden],#editBar[hidden]{display:none}
-#editBar{position:fixed;top:56px;left:50%;transform:translateX(-50%);z-index:6;display:flex;align-items:center;gap:10px;background:#151515;border:1px solid #777;border-radius:12px;padding:8px 12px;white-space:nowrap}
+/* The stage is always laid out as landscape. In a portrait browser it is rotated by CSS. */
+#stage{position:fixed;left:0;top:0;transform-origin:0 0;overflow:hidden;background:#000;touch-action:none}
+button{background:#151515;color:#eee;border:1px solid #555;border-radius:9px;padding:7px 10px;font:inherit;touch-action:manipulation}
+button.on{border-color:#7fd1ff;color:#7fd1ff}
+button:disabled{opacity:.45}
 
-/* ---- Move pad (unchanged behaviour) ---- */
-.group{position:absolute;left:0;top:0;display:flex;flex-direction:column;align-items:center;gap:10px}
-.pad{width:var(--size);height:var(--size);position:relative;border:2px solid #565656;border-radius:50%;background:#0d0d0d;touch-action:none;flex:none}
-.pad:before,.pad:after{content:'';position:absolute;background:#252525;pointer-events:none}
-.pad:before{height:1px;left:8%;right:8%;top:50%}
-.pad:after{width:1px;top:8%;bottom:8%;left:50%}
-.stick{position:absolute;left:50%;top:50%;width:36%;height:36%;border:2px solid #aaa;background:#454545;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none;z-index:1}
-.label{font-size:11px;letter-spacing:2px;color:#888;white-space:nowrap}
+#hdr{position:absolute;z-index:9;display:flex;align-items:center;gap:8px}
+#hdr button{padding:5px 10px}
+#hdrStatus{color:#999;font-size:12px;white-space:nowrap}
 
-/* ---- One container for every skill button ---- */
-#skills{position:absolute;left:0;top:0;touch-action:none}
-.skill{position:absolute;padding:0;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;color:var(--color);border:2px solid var(--color);background:#101010;touch-action:none;overflow:hidden}
-.skill.main{border-width:3px;background:#181818}
-.skill .ic{font-size:calc(var(--d) * .38);line-height:1}
-.skill .nm{font-size:9px;line-height:1;max-width:90%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#ccc}
-.skill.active{box-shadow:0 0 0 3px var(--color);background:#2a2a2a}
-#skills.casting .skill:not(.active){opacity:.28}
-body.editing #skills{outline:2px dashed #888;outline-offset:8px;cursor:move}
-body.editing .skill{pointer-events:none}
+.ctl{position:absolute;border-radius:50%;touch-action:none}
+.ctl.hide,#cancel.hide{display:none}
 
-/* ---- Aim ring (appears around the held skill) + cancel button ---- */
-#ring{position:fixed;display:none;border:2px solid var(--color,#aaa);border-radius:50%;background:rgba(255,255,255,.04);pointer-events:none;z-index:3}
-#ring.show{display:block}
-#ring.off{opacity:.3}
-#ring .dot{position:absolute;left:50%;top:50%;width:26%;height:26%;border-radius:50%;background:var(--color,#aaa);opacity:.85;transform:translate(-50%,-50%)}
-#cancel{position:fixed;display:none;width:68px;height:68px;border-radius:50%;border:2px solid #e5534b;background:#240d0c;color:#e5534b;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;z-index:3}
-#cancel.show{display:flex}
-#cancel b{font-size:24px;line-height:1}
-#cancel small{font-size:9px;letter-spacing:1px}
+/* Movement joystick */
+#move{border:2px solid #565656;background:#0d0d0d}
+#move:before,#move:after{content:'';position:absolute;background:#252525;pointer-events:none}
+#move:before{height:1px;left:8%;right:8%;top:50%}
+#move:after{width:1px;top:8%;bottom:8%;left:50%}
+#move .stick{position:absolute;left:50%;top:50%;width:36%;height:36%;border:2px solid #aaa;background:#454545;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none}
+
+/* Skill / style / mobility buttons */
+.skill{padding:0;display:flex;align-items:center;justify-content:center;border:2px solid var(--color,#ccc);background:#101010;color:#ddd;overflow:hidden;text-align:center}
+.skill .nm{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;line-height:1.1;padding:0 4px;word-break:break-word;pointer-events:none}
+.skill img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
+.skill.active{box-shadow:0 0 0 3px var(--color,#ccc);background:#2a2a2a}
+.skill.empty{display:none}
+body.editing .skill.empty{display:flex;border-style:dashed;opacity:.4!important}
+
+/* One shared Cancel button */
+#cancel{border:2px solid #e5534b;background:#240d0c;color:#e5534b;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+#cancel b{font-size:calc(var(--d) * .42)}
+#cancel small{font-size:calc(var(--d) * .17);letter-spacing:1px}
 #cancel.hot{background:#e5534b;color:#fff;transform:scale(1.12)}
+
+/* Aim rings */
+.ring{position:absolute;display:none;border:2px solid var(--color,#aaa);border-radius:50%;background:rgba(255,255,255,.04);pointer-events:none;z-index:3}
+.ring.show{display:block}
+.ring.off{opacity:.3}
+.ring .dot{position:absolute;left:50%;top:50%;width:26%;height:26%;border-radius:50%;background:var(--color,#aaa);opacity:.85;transform:translate(-50%,-50%)}
+
+/* Edit mode */
+body.editing .ctl{outline:1px dashed #666;outline-offset:3px;cursor:move}
+body.editing .ctl.sel{outline:2px solid #7fd1ff;outline-offset:4px}
+body.editing #cancel{display:flex!important}
+
+/* Panels */
+.panel{position:absolute;z-index:10;background:#151515;border:1px solid #555;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px;overflow:hidden}
+.panel[hidden]{display:none}
+.row{display:flex;align-items:center;gap:8px;min-height:30px}
+.row .grow{flex:1}
+.row span.v{width:38px;text-align:right;color:#aaa;font-size:12px}
+.sl{position:relative;flex:1;height:28px;touch-action:none}
+.sl:before{content:'';position:absolute;left:0;right:0;top:50%;height:4px;margin-top:-2px;background:#333;border-radius:2px}
+.sl .fill{position:absolute;left:0;top:50%;height:4px;margin-top:-2px;background:#7fd1ff;border-radius:2px}
+.sl .thumb{position:absolute;top:50%;width:26px;height:26px;border-radius:50%;background:#ddd;transform:translate(-50%,-50%)}
+
+#overlay{position:absolute;inset:0;z-index:7;display:none;align-items:center;justify-content:center;flex-direction:column;gap:6px;background:#000;text-align:center;color:#aaa}
+#overlay b{font-size:22px;color:#eee}
+#overlay.show{display:flex}
 </style>
 </head>
 <body>
 <div id="safe"></div>
-<div id="field">
-  <div class="group" id="moveGroup">
-    <div class="pad" id="move"><div class="stick"></div></div>
-    <div class="label">MOVE</div>
+<div id="stage">
+  <div id="move" class="ctl" data-ctl="move"><div class="stick"></div></div>
+  <div id="cancel" class="ctl hide" data-ctl="cancel"><b>✕</b><small>CANCEL</small></div>
+
+  <div id="overlay"><b id="ovTitle"></b><span id="ovText"></span></div>
+
+  <div id="hdr"><button id="gear" aria-label="Settings">⚙</button><span id="hdrStatus">Offline</span></div>
+
+  <div id="settingsPanel" class="panel" hidden>
+    <div class="row"><b class="grow">Controller</b><button id="sClose">✕</button></div>
+    <div class="row">Player <button id="p1" class="on">P1</button><button id="p2">P2</button></div>
+    <div class="row"><button id="connect">Connect</button><span id="status" class="grow" style="color:#999;font-size:12px">Offline</span></div>
+    <div class="row"><button id="sCustom" class="grow">Customize Controls</button></div>
+    <div class="row"><button id="sFlip" class="grow">Flip Screen</button></div>
   </div>
-  <div id="skills"></div>
+
+  <div id="editPanel" class="panel" hidden>
+    <div class="row"><b id="selName" class="grow">—</b><span style="color:#888;font-size:12px">Товчийг чирж зөөнө</span></div>
+    <div class="row">Size<div class="sl" id="slSize"></div><span class="v" id="vSize"></span></div>
+    <div class="row">Opacity<div class="sl" id="slOp"></div><span class="v" id="vOp"></span></div>
+    <div class="row"><button id="eSave" class="grow">Save</button><button id="eReset" class="grow">Reset</button><button id="eExit" class="grow">Exit</button></div>
+  </div>
 </div>
-<div id="ring"><div class="dot"></div></div>
-<div id="cancel"><b>✕</b><small>CANCEL</small></div>
-
-<header id="header">
-  <button id="gear" aria-label="Settings">⚙</button>
-  <select id="player">
-    <option value="1">Player 1</option>
-    <option value="2">Player 2</option>
-  </select>
-  <button id="connect">Connect</button>
-  <span id="status">Offline</span>
-</header>
-
-<div id="editBar" hidden><span>Skills товчийг чирж зөөнө үү</span><button id="editDone">✓ Болсон</button></div>
-
-<section id="settings" hidden>
-  <strong id="settingsTitle">Controller тохиргоо</strong>
-  <div id="ranges"></div>
-  <small>Skill товч дээр хуруугаа барьж чирээд чиглэл тогтооно, суллахад шид гарна. Цуцлахыг хүсвэл ✕ товч руу чирээд суллана.</small>
-  <button id="editBtn">Skills зөөх</button>
-  <button id="reset">Reset</button>
-  <button id="done">Done</button>
-</section>
 
 <script>
 const $=id=>document.getElementById(id);
 const clamp=(v,lo,hi)=>Math.min(Math.max(v,lo),Math.max(lo,hi));
+const clone=o=>JSON.parse(JSON.stringify(o));
+const SLOTS=['style','skill1','skill2','skill3','mobility'];
+const CONTROLS=['move',...SLOTS,'cancel'];
 
-/* ===================== Layout config (portrait / landscape separate) ===================== */
-const D={
-  l:{moveX:23,moveY:60,moveSize:190,sx:80,sy:62,sScale:1},
-  p:{moveX:27,moveY:80,moveSize:150,sx:68,sy:80,sScale:1}
+/* ============================ Layout (x,y = % of the landscape stage, size = design px) ============================ */
+const DEFAULT_LAYOUT={
+  move:    {x:20,y:66,size:160,opacity:1},
+  style:   {x:86,y:76,size:84, opacity:1},
+  skill1:  {x:73,y:79,size:62, opacity:1},
+  skill2:  {x:77,y:55,size:62, opacity:1},
+  skill3:  {x:88,y:46,size:62, opacity:1},
+  mobility:{x:58,y:82,size:56, opacity:1},
+  cancel:  {x:92,y:22,size:50, opacity:1}
 };
-let cfg={l:{...D.l},p:{...D.p}};
-try{
-  const s=JSON.parse(localStorage.getItem('fighter-layout-v3')||'{}');
-  cfg={l:{...D.l,...s.l},p:{...D.p,...s.p}};
-}catch{}
-const isPortrait=()=>innerHeight>innerWidth;
-const key=()=>isPortrait()?'p':'l';
-const cur=()=>cfg[key()];
+const LS_LAYOUT='fighter-layout-v4',LS_FLIP='fighter-flip';
+function loadLayout(){
+  const l=clone(DEFAULT_LAYOUT);
+  try{
+    const s=JSON.parse(localStorage.getItem(LS_LAYOUT)||'{}');
+    for(const n of CONTROLS) for(const k of ['x','y','size','opacity'])
+      if(s[n]&&Number.isFinite(s[n][k])) l[n][k]=s[n][k];
+  }catch{}
+  return l;
+}
+let layout=loadLayout();
+let flip=false;
+try{ flip=localStorage.getItem(LS_FLIP)==='1'; }catch{}
 
-/* ===================== Skills: ONE function builds every button from the game's loadout ===================== */
-// Game sends {t:'loadout', skills:[{slot,name,icon,color,aim}]}. Until then (or offline) show this preview.
-const DEFAULT_SKILLS=[
-  {slot:'style',   name:'Style',  icon:'👊',color:'#e8e8e8',aim:false},
-  {slot:'skill1',  name:'Skill 1',icon:'1', color:'#f27b52',aim:true},
-  {slot:'skill2',  name:'Skill 2',icon:'2', color:'#63aaff',aim:true},
-  {slot:'mobility',name:'Dash',   icon:'💨',color:'#69cba0',aim:true}
+/* ============================ Rotation + touch coordinate conversion ============================ */
+let G={W:0,H:0,LW:0,LH:0,rot:0,u:1};
+const R={};   // control rects in stage (landscape) coordinates: {cx,cy,d}
+
+function computeGeom(){
+  const W=innerWidth,H=innerHeight,portrait=H>W;
+  const rot=portrait?(flip?-90:90):(flip?180:0);
+  const LW=portrait?H:W,LH=portrait?W:H;
+  G={W,H,LW,LH,rot,u:clamp(Math.min(LW/740,LH/360),.55,1.4)};
+}
+function stageTransform(){
+  const {W,H,rot}=G;
+  if(rot===90)  return `translate(${W}px,0) rotate(90deg)`;
+  if(rot===-90) return `translate(0,${H}px) rotate(-90deg)`;
+  if(rot===180) return `translate(${W}px,${H}px) rotate(180deg)`;
+  return 'none';
+}
+// screen (clientX/Y) -> stage coordinates. EVERY pointer position goes through this.
+function toLocal(cx,cy){
+  const {W,H,rot}=G;
+  if(rot===90)  return {x:cy,y:W-cx};
+  if(rot===-90) return {x:H-cy,y:cx};
+  if(rot===180) return {x:W-cx,y:H-cy};
+  return {x:cx,y:cy};
+}
+function safeInsets(){
+  const s=getComputedStyle($('safe'));
+  return {t:parseFloat(s.paddingTop)||0,r:parseFloat(s.paddingRight)||0,b:parseFloat(s.paddingBottom)||0,l:parseFloat(s.paddingLeft)||0};
+}
+function localInsets(){
+  const s=safeInsets(),rot=G.rot;
+  if(rot===90)  return {l:s.t,r:s.b,t:s.r,b:s.l};
+  if(rot===-90) return {l:s.b,r:s.t,t:s.l,b:s.r};
+  if(rot===180) return {l:s.r,r:s.l,t:s.b,b:s.t};
+  return s;
+}
+function bounds(){
+  const i=localInsets(),m=6;
+  return {minX:i.l+m,maxX:G.LW-i.r-m,minY:i.t+m,maxY:G.LH-i.b-m,ins:i};
+}
+
+/* ============================ DOM for controls ============================ */
+const ctl={move:$('move'),cancel:$('cancel')};
+const rings={};
+const stage=$('stage');
+for(const slot of SLOTS){
+  const b=document.createElement('button');
+  b.className='ctl skill empty';
+  b.dataset.ctl=slot;
+  stage.append(b);
+  ctl[slot]=b;
+  const ring=document.createElement('div');
+  ring.className='ring';
+  ring.innerHTML='<div class="dot"></div>';
+  stage.append(ring);
+  rings[slot]=ring;
+}
+
+function apply(){
+  computeGeom();
+  stage.style.width=G.LW+'px';
+  stage.style.height=G.LH+'px';
+  stage.style.transform=stageTransform();
+  const b=bounds();
+  for(const n of CONTROLS){
+    const c=layout[n],d=Math.min(c.size*G.u,Math.min(G.LW,G.LH)*.9);
+    const cx=clamp(c.x/100*G.LW,b.minX+d/2,b.maxX-d/2);
+    const cy=clamp(c.y/100*G.LH,b.minY+d/2,b.maxY-d/2);
+    R[n]={cx,cy,d};
+    const s=ctl[n].style;
+    s.width=s.height=d+'px';
+    s.left=(cx-d/2)+'px';
+    s.top=(cy-d/2)+'px';
+    s.opacity=c.opacity;
+    s.setProperty('--d',d+'px');
+    if(n!=='move'&&n!=='cancel') s.fontSize=Math.max(9,d*.2)+'px';
+  }
+  $('hdr').style.left=(b.ins.l+6)+'px';
+  $('hdr').style.top=(b.ins.t+6)+'px';
+  placePanels();
+}
+
+/* ============================ Skills: built from the loadout the game sends ============================ */
+// Game sends {t:'loadout', skills:[{slot,name,img?,color?,aim?}]}.  Missing slot => button hidden (its layout is kept).
+const PREVIEW=[
+  {slot:'style',name:'Style',color:'#e8e8e8',aim:false},
+  {slot:'skill1',name:'Skill 1',color:'#f27b52'},
+  {slot:'skill2',name:'Skill 2',color:'#63aaff'},
+  {slot:'skill3',name:'Skill 3',color:'#e3c35b'},
+  {slot:'mobility',name:'Mobility',color:'#69cba0'}
 ];
-let skills=[];
-let curScale=1;
-
+const slotInfo={};
 function renderSkills(list){
-  abortActive();
-  skills=(Array.isArray(list)&&list.length?list:DEFAULT_SKILLS).map(s=>({
-    slot:String(s.slot),
-    name:String(s.name||s.slot),
-    icon:String(s.icon||''),
-    color:/^#[0-9a-f]{3,8}$/i.test(s.color||'')?s.color:'#cccccc',
-    aim:s.aim===undefined?s.slot!=='style':!!s.aim
-  }));
-  const box=$('skills');
-  box.replaceChildren();
-  for(const s of skills){
-    const b=document.createElement('button');
-    b.className='skill'+(s.slot==='style'?' main':'');
-    b.dataset.slot=s.slot;
-    b.style.setProperty('--color',s.color);
-    const ic=document.createElement('span'),nm=document.createElement('span');
-    ic.className='ic';ic.textContent=s.icon;
-    nm.className='nm';nm.textContent=s.name;
-    b.append(ic,nm);
-    bindSkill(b,s);
-    box.append(b);
+  abortAll();
+  for(const s of SLOTS) slotInfo[s]=null;
+  for(const s of (Array.isArray(list)?list:PREVIEW)){
+    if(!s||!SLOTS.includes(s.slot)) continue;
+    slotInfo[s.slot]={
+      name:String(s.name||s.slot),
+      color:/^#[0-9a-f]{3,8}$/i.test(s.color||'')?s.color:'#cccccc',
+      img:/^\/icons\/[\w\-./]+$/.test(s.img||'')?s.img:'',
+      aim:s.aim===undefined?s.slot!=='style':!!s.aim
+    };
   }
-  apply();
-}
-
-// Fan layout: big "style" button in the corner, the other skills on an arc around it.
-function layoutSkills(scale){
-  const d=54*scale,Dm=76*scale,gap=8*scale;
-  const btns=[...$('skills').children];
-  const main=btns.find(b=>b.dataset.slot==='style');
-  const others=btns.filter(b=>b!==main);
-  const items=[];
-  if(main) items.push({b:main,x:0,y:0,r:Dm/2});
-  const k=others.length;
-  if(k){
-    let r=(main?Dm/2:0)+d/2+gap;
-    if(k>1){
-      const step=(Math.PI/2)/(k-1);
-      r=Math.max(r,(d+gap)/(2*Math.sin(step/2)));
+  for(const slot of SLOTS){
+    const el=ctl[slot],info=slotInfo[slot];
+    el.replaceChildren();
+    el.classList.toggle('empty',!info);
+    el.classList.remove('active');
+    const nm=document.createElement('span');
+    nm.className='nm';
+    nm.textContent=info?info.name:slot;
+    el.append(nm);
+    if(info){
+      el.style.setProperty('--color',info.color);
+      if(info.img){
+        const im=document.createElement('img');
+        im.src=info.img;
+        im.onerror=()=>im.remove();      // no picture -> the name stays
+        im.onload=()=>nm.remove();
+        el.prepend(im);
+      }
     }
-    others.forEach((b,i)=>{
-      const deg=k===1?225:180+90*i/(k-1),a=deg*Math.PI/180;
-      items.push({b,x:r*Math.cos(a),y:r*Math.sin(a),r:d/2});
-    });
   }
-  if(!items.length) return {w:0,h:0};
-  let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;
-  for(const it of items){
-    x0=Math.min(x0,it.x-it.r);y0=Math.min(y0,it.y-it.r);
-    x1=Math.max(x1,it.x+it.r);y1=Math.max(y1,it.y+it.r);
-  }
-  for(const it of items){
-    const s=it.b.style;
-    s.width=s.height=it.r*2+'px';
-    s.left=(it.x-it.r-x0)+'px';
-    s.top=(it.y-it.r-y0)+'px';
-    s.setProperty('--d',it.r*2+'px');
-  }
-  const w=x1-x0,h=y1-y0;
-  $('skills').style.width=w+'px';
-  $('skills').style.height=h+'px';
-  return {w,h};
 }
 
-/* ===================== Network ===================== */
-let socket=null,joined=false,mv={x:0,y:0};
-const padReset=[];
-
-function send(t,data={}){
-  if(socket?.readyState===WebSocket.OPEN) socket.send(JSON.stringify({t,...data}));
-}
+/* ============================ Network ============================ */
+let socket=null,joined=false,mv={x:0,y:0},playerId=1,mode='battle';
+function send(t,data={}){ if(socket?.readyState===WebSocket.OPEN) socket.send(JSON.stringify({t,...data})); }
 function input(t,data){ if(joined) send(t,data); }
-function press(slot,dir={}){ input('p',{s:slot,...dir}); }
-function release(slot){ input('r',{s:slot}); }
-let lastA=0;
-function sendAim(v){
-  const t=performance.now();
-  if(t-lastA<30) return;
-  lastA=t;
-  input('a',v);
-}
-function resetInput(){
-  for(const reset of padReset) reset();
-  mv={x:0,y:0};
-  input('m',mv);
-  abortActive();
-}
+const press=(slot,v)=>input('p',{s:slot,x:v.x,y:v.y});   // zero vector = "use facing direction"
+const release=slot=>input('r',{s:slot});
+setInterval(()=>{ if(joined){ input('m',mv); input('ping'); } },33);
+
+function setStatus(t){ $('status').textContent=t; $('hdrStatus').textContent=t; }
 function connect(){
-  if(socket&&socket.readyState<2){
-    resetInput();
-    socket.close();
-    return;
-  }
-  if(location.protocol==='file:'){
-    $('status').textContent='Open via Godot server';
-    return;
-  }
+  if(socket&&socket.readyState<2){ resetInput(); socket.close(); return; }
+  if(location.protocol==='file:'){ setStatus('Open via Godot server'); return; }
   const ws=new WebSocket(`${location.protocol==='https:'?'wss':'ws'}://${location.hostname}:8081`);
-  socket=ws;
-  joined=false;
-  $('status').textContent='Connecting';
+  socket=ws; joined=false;
+  setStatus('Connecting');
   $('connect').textContent='Disconnect';
-  ws.onopen=()=>send('join',{id:Number($('player').value)});
+  ws.onopen=()=>send('join',{id:playerId});
   ws.onmessage=e=>{
     try{
       const m=JSON.parse(e.data);
-      if(m.t==='joined'){
-        joined=true;
-        $('status').textContent=`P${m.id} connected`;
-        $('player').disabled=true;
-      }
-      if(m.t==='loadout') renderSkills(m.skills);
-      if(m.t==='error'){
-        $('status').textContent=m.message;
-        ws.close();
-      }
+      if(m.t==='joined'){ joined=true; setStatus(`P${m.id} connected`); $('p1').disabled=$('p2').disabled=true; }
+      else if(m.t==='loadout') renderSkills(m.skills);
+      else if(m.t==='mode') setMode(m.m);
+      else if(m.t==='error'){ setStatus(m.message||'Error'); ws.close(); }
     }catch{}
   };
   ws.onclose=()=>{
     if(socket!==ws) return;
     joined=false;
     resetInput();
-    $('status').textContent='Offline';
+    setStatus('Offline');
     $('connect').textContent='Connect';
-    $('player').disabled=false;
+    $('p1').disabled=$('p2').disabled=false;
   };
-  ws.onerror=()=>{ $('status').textContent='Connection error'; };
+  ws.onerror=()=>setStatus('Connection error');
 }
 $('connect').onclick=connect;
-setInterval(()=>{
-  if(joined){ input('m',mv); input('ping'); }
-},33);
+function setPlayer(id){ playerId=id; $('p1').classList.toggle('on',id===1); $('p2').classList.toggle('on',id===2); }
+$('p1').onclick=()=>setPlayer(1);
+$('p2').onclick=()=>setPlayer(2);
 
-/* ===================== Move pad ===================== */
-function makeMovePad(id){
-  const el=$(id),stick=el.querySelector('.stick');
-  let pid=null;
-  function update(e){
-    const r=el.getBoundingClientRect(),radius=r.width*.32;
-    let x=(e.clientX-r.left-r.width/2)/radius,y=(e.clientY-r.top-r.height/2)/radius,n=Math.max(1,Math.hypot(x,y));
-    mv={x:x/n,y:y/n};
-    stick.style.transform=`translate(-50%,-50%) translate(${mv.x*radius}px,${mv.y*radius}px)`;
-  }
-  function clear(){
-    const old=pid;
-    pid=null;
-    mv={x:0,y:0};
-    stick.style.transform='translate(-50%,-50%)';
-    if(old!==null&&el.hasPointerCapture(old)) el.releasePointerCapture(old);
-  }
-  const end=e=>{
-    if(e.pointerId!==pid) return;
-    clear();
-    input('m',mv);
-  };
-  el.onpointerdown=e=>{
-    if(pid!==null) return;
-    pid=e.pointerId;
-    el.setPointerCapture(pid);
-    update(e);
-  };
-  el.onpointermove=e=>{ if(e.pointerId===pid) update(e); };
-  el.onpointerup=end;
-  el.onpointercancel=end;
-  el.onlostpointercapture=end;
-  padReset.push(clear);
+/* ============================ Modes (Godot decides): lobby / selection / battle ============================ */
+function setMode(m){
+  if(!['lobby','selection','battle'].includes(m)) return;
+  if(m!==mode) resetInput();
+  mode=m;
+  updateOverlay();
 }
-makeMovePad('move');
+function updateOverlay(){
+  const ov=$('overlay');
+  const show=mode!=='battle'&&!editing;
+  ov.classList.toggle('show',show);
+  if(mode==='lobby'){ $('ovTitle').textContent='Lobby'; $('ovText').textContent='Тоглоом эхлэхийг хүлээж байна'; }
+  if(mode==='selection'){ $('ovTitle').textContent='Loadout'; $('ovText').textContent='Шидээ сонгох дэлгэц (дараагийн шатанд хийгдэнэ)'; }
+}
 
-/* ===================== Skill input: hold + drag to aim, release to cast, drag to ✕ to cancel ===================== */
-let active=null;     // the ONE skill being held; while set, every other skill is locked
-let editing=false;
-const ringR=()=>84*curScale;
+/* ============================ Battle input (multi-touch, every control has its own pointerId) ============================ */
+const aims=new Map();    // slot -> {id,cx,cy,v,hot,ringR}
+const held=new Map();    // slot -> pointerId  (non-aimed buttons such as Style)
+let movePid=null,lastA={};
 
-function placeCancel(){
-  const B=bounds(),box=$('skills').getBoundingClientRect(),r=34,gap=16;
-  let x=box.left+box.width/2,y=box.top-r-gap;
-  if(y-r<B.minY) y=box.bottom+r+gap;
-  if(y+r>B.maxY){ x=box.left-r-gap; y=box.top+box.height/2; }
-  x=clamp(x,B.minX+r,B.maxX-r);
-  y=clamp(y,B.minY+r,B.maxY-r);
-  const el=$('cancel');
-  el.style.left=(x-r)+'px';
-  el.style.top=(y-r)+'px';
-  el.classList.add('show');
-  return {x,y,r};
+function clearMove(){
+  movePid=null;
+  mv={x:0,y:0};
+  ctl.move.querySelector('.stick').style.transform='translate(-50%,-50%)';
 }
-function showAim(){
-  const a=active,R=ringR(),ring=$('ring');
-  ring.style.setProperty('--color',a.color);
-  ring.style.width=ring.style.height=R*2+'px';
-  ring.style.left=(a.cx-R)+'px';
-  ring.style.top=(a.cy-R)+'px';
-  ring.classList.add('show');
-  ring.classList.remove('off');
-  a.cancelBox=placeCancel();
+function moveUpdate(e){
+  const p=toLocal(e.clientX,e.clientY),r=R.move,rad=r.d*.32;
+  const x=(p.x-r.cx)/rad,y=(p.y-r.cy)/rad,n=Math.max(1,Math.hypot(x,y));
+  mv={x:x/n,y:y/n};
+  ctl.move.querySelector('.stick').style.transform=`translate(-50%,-50%) translate(${mv.x*rad}px,${mv.y*rad}px)`;
 }
-function updateAim(e){
-  const a=active,R=ringR();
-  const x=(e.clientX-a.cx)/R,y=(e.clientY-a.cy)/R,n=Math.max(1,Math.hypot(x,y));
-  const cb=a.cancelBox;
-  a.cancel=Math.hypot(e.clientX-cb.x,e.clientY-cb.y)<=cb.r*1.2;
-  a.v=a.cancel?{x:0,y:0}:{x:x/n,y:y/n};
-  $('ring').querySelector('.dot').style.transform=`translate(-50%,-50%) translate(${a.v.x*R*.7}px,${a.v.y*R*.7}px)`;
-  $('ring').classList.toggle('off',a.cancel);
-  $('cancel').classList.toggle('hot',a.cancel);
-  sendAim(a.v);
+
+function sendAim(st,force){
+  const t=performance.now();
+  if(!force&&t-(lastA[st.slot]||0)<30) return;
+  lastA[st.slot]=t;
+  input('a',{s:st.slot,x:st.v.x,y:st.v.y});
 }
-function finishActive(cast){
-  const a=active;
-  if(!a) return;
-  active=null;
-  $('ring').classList.remove('show');
-  $('ring').querySelector('.dot').style.transform='translate(-50%,-50%)';
-  $('cancel').classList.remove('show','hot');
-  $('skills').classList.remove('casting');
-  a.btn.classList.remove('active');
-  if(!a.aim){ release(a.slot); return; }
+function updateAim(st,e){
+  const p=toLocal(e.clientX,e.clientY);
+  const x=(p.x-st.cx)/st.ringR,y=(p.y-st.cy)/st.ringR,n=Math.max(1,Math.hypot(x,y));
+  const c=R.cancel;
+  st.hot=Math.hypot(p.x-c.cx,p.y-c.cy)<=c.d/2*1.25;
+  st.v=st.hot?{x:0,y:0}:{x:x/n,y:y/n};
+  const ring=rings[st.slot];
+  ring.querySelector('.dot').style.transform=`translate(-50%,-50%) translate(${st.v.x*st.ringR*.7}px,${st.v.y*st.ringR*.7}px)`;
+  ring.classList.toggle('off',st.hot);
+  refreshCancel();
+  sendAim(st,false);
+}
+function refreshCancel(){
+  const any=aims.size>0;
+  ctl.cancel.classList.toggle('hide',!any&&!editing);
+  ctl.cancel.classList.toggle('hot',[...aims.values()].some(a=>a.hot));
+}
+function finishAim(slot,cast){
+  const st=aims.get(slot);
+  if(!st) return;
+  aims.delete(slot);
+  ctl[slot].classList.remove('active');
+  rings[slot].classList.remove('show');
+  rings[slot].querySelector('.dot').style.transform='translate(-50%,-50%)';
   if(cast){
-    if(Math.hypot(a.v.x,a.v.y)>.2) press(a.slot,a.v);       // aimed cast
-    else{ input('a',{x:0,y:0}); press(a.slot); }              // quick tap = cast forward
-    release(a.slot);
-  }
-  input('a',{x:0,y:0});
+    const v=Math.hypot(st.v.x,st.v.y)>.2?st.v:{x:0,y:0};   // quick tap -> facing direction
+    press(slot,v);
+    release(slot);
+  }else input('c',{s:slot});                                // nothing is cast, no mana, no cooldown
+  refreshCancel();
 }
-function abortActive(){ finishActive(false); }
+function cancelAll(){ for(const slot of [...aims.keys()]) finishAim(slot,false); }
+function abortAll(){
+  cancelAll();
+  for(const [slot] of [...held]){ held.delete(slot); ctl[slot].classList.remove('active'); release(slot); }
+}
+function resetInput(){
+  clearMove();
+  input('m',mv);
+  abortAll();
+}
 
-function bindSkill(b,s){
-  b.onpointerdown=e=>{
-    if(editing||active) return;          // locked while another skill is held
-    e.preventDefault();
-    try{ b.setPointerCapture(e.pointerId); }catch{}
-    const r=b.getBoundingClientRect();
-    active={id:e.pointerId,slot:s.slot,btn:b,aim:s.aim,color:s.color,v:{x:0,y:0},cancel:false,
-            cx:r.left+r.width/2,cy:r.top+r.height/2,cancelBox:null};
-    b.classList.add('active');
-    $('skills').classList.add('casting');
-    if(!s.aim){ press(s.slot); return; } // non-aimed (style): fires instantly
-    showAim();
-    updateAim(e);
+function bind(name,h){
+  const el=ctl[name];
+  el.onpointerdown=e=>{ if(editing){ editDown(e,name); return; } if(mode==='battle') h.down(e); };
+  el.onpointermove=e=>{ if(editing){ editMove(e); return; } h.move(e); };
+  el.onpointerup=e=>{ if(editing){ editUp(e); return; } h.up(e,false); };
+  el.onpointercancel=el.onlostpointercapture=e=>{ if(editing){ editUp(e); return; } h.up(e,true); };
+}
+
+bind('move',{
+  down(e){ if(movePid!==null) return; movePid=e.pointerId; ctl.move.setPointerCapture(e.pointerId); moveUpdate(e); },
+  move(e){ if(e.pointerId===movePid) moveUpdate(e); },
+  up(e){ if(e.pointerId!==movePid) return; clearMove(); input('m',mv); }
+});
+
+for(const slot of SLOTS){
+  bind(slot,{
+    down(e){
+      const info=slotInfo[slot];
+      if(!info||aims.has(slot)||held.has(slot)) return;
+      e.preventDefault();
+      ctl[slot].setPointerCapture(e.pointerId);
+      ctl[slot].classList.add('active');
+      if(!info.aim){ held.set(slot,e.pointerId); press(slot,{x:0,y:0}); return; }
+      const r=R[slot];
+      const st={slot,id:e.pointerId,cx:r.cx,cy:r.cy,v:{x:0,y:0},hot:false,ringR:Math.max(r.d*1.25,64*G.u)};
+      aims.set(slot,st);
+      const ring=rings[slot];
+      ring.style.setProperty('--color',info.color);
+      ring.style.width=ring.style.height=st.ringR*2+'px';
+      ring.style.left=(st.cx-st.ringR)+'px';
+      ring.style.top=(st.cy-st.ringR)+'px';
+      ring.classList.remove('off');
+      ring.classList.add('show');
+      refreshCancel();
+      updateAim(st,e);
+      sendAim(st,true);                          // tells Godot to show the AimIndicator
+    },
+    move(e){ const st=aims.get(slot); if(st&&e.pointerId===st.id) updateAim(st,e); },
+    up(e,cancelled){
+      const st=aims.get(slot);
+      if(st&&e.pointerId===st.id){
+        if(!cancelled) updateAim(st,e);
+        finishAim(slot,!cancelled&&!st.hot);     // released on Cancel => cancelled
+        return;
+      }
+      if(held.get(slot)===e.pointerId){ held.delete(slot); ctl[slot].classList.remove('active'); release(slot); }
+    }
+  });
+}
+
+// Another finger pressing Cancel cancels every unfinished aim.
+bind('cancel',{ down(){ cancelAll(); }, move(){}, up(){} });
+
+/* ============================ Customize Controls ============================ */
+let editing=false,sel=null,saved=null,edrag=null;
+function makeSlider(el,min,max,step,onChange){
+  el.innerHTML='<div class="fill"></div><div class="thumb"></div>';
+  const fill=el.firstChild,thumb=el.lastChild;
+  let val=min,drag=null;
+  const paint=()=>{ const t=(val-min)/(max-min); fill.style.width=t*100+'%'; thumb.style.left=t*100+'%'; };
+  el.onpointerdown=e=>{ drag={id:e.pointerId,x:toLocal(e.clientX,e.clientY).x,v:val}; el.setPointerCapture(e.pointerId); };
+  el.onpointermove=e=>{
+    if(!drag||e.pointerId!==drag.id) return;
+    const dx=toLocal(e.clientX,e.clientY).x-drag.x;
+    const v=Math.round(clamp(drag.v+dx/el.offsetWidth*(max-min),min,max)/step)*step;
+    if(v!==val){ val=v; paint(); onChange(v); }
   };
-  b.onpointermove=e=>{
-    if(active&&active.aim&&e.pointerId===active.id) updateAim(e);
-  };
-  b.onpointerup=e=>{
-    if(!active||e.pointerId!==active.id) return;
-    if(active.aim) updateAim(e);
-    finishActive(!active.cancel);
-  };
-  const abort=e=>{ if(active&&e.pointerId===active.id) finishActive(false); };
-  b.onpointercancel=abort;
-  b.onlostpointercapture=abort;
+  el.onpointerup=el.onpointercancel=e=>{ if(drag&&e.pointerId===drag.id) drag=null; };
+  return {set(v){ val=v; paint(); }};
 }
+const slSize=makeSlider($('slSize'),36,240,2,v=>{ if(sel){ layout[sel].size=v; $('vSize').textContent=v; apply(); } });
+const slOp=makeSlider($('slOp'),.2,1,.05,v=>{ if(sel){ layout[sel].opacity=+v.toFixed(2); $('vOp').textContent=Math.round(v*100)+'%'; apply(); } });
 
-/* ===================== Fit-to-screen layout ===================== */
-function safeInsets(){
-  const s=getComputedStyle($('safe'));
-  return {t:parseFloat(s.paddingTop)||0,r:parseFloat(s.paddingRight)||0,b:parseFloat(s.paddingBottom)||0,l:parseFloat(s.paddingLeft)||0};
+function selectCtl(n){
+  sel=n;
+  for(const c of CONTROLS) ctl[c].classList.toggle('sel',c===n);
+  $('selName').textContent=n;
+  slSize.set(layout[n].size);   $('vSize').textContent=layout[n].size;
+  slOp.set(layout[n].opacity);  $('vOp').textContent=Math.round(layout[n].opacity*100)+'%';
+  placePanels();
 }
-function bounds(){
-  const W=$('field').clientWidth,H=$('field').clientHeight,si=safeInsets(),m=8;
-  return {
-    W,H,por:H>W,
-    minX:si.l+m,maxX:W-si.r-m,
-    minY:Math.max($('header').getBoundingClientRect().bottom+4,si.t+m),
-    maxY:H-si.b-m
-  };
+function editDown(e,n){
+  if(edrag) return;
+  selectCtl(n);
+  const p=toLocal(e.clientX,e.clientY);
+  edrag={id:e.pointerId,n,ox:p.x-R[n].cx,oy:p.y-R[n].cy};
+  ctl[n].setPointerCapture(e.pointerId);
 }
-function apply(){
-  const B=bounds(),c=cur();
-  const availW=B.maxX-B.minX,availH=B.maxY-B.minY;
-
-  // Move pad
-  const g=$('moveGroup'),pad=$('move');
-  let size=Math.min(c.moveSize,B.W*(B.por?.46:.38),B.H*.55);
-  pad.style.setProperty('--size',size+'px');
-  for(let i=0;i<4;i++){
-    const over=Math.max(g.offsetHeight-availH,g.offsetWidth-availW);
-    if(over<=0||size<=60) break;
-    size=Math.max(60,size-over);
-    pad.style.setProperty('--size',size+'px');
-  }
-  g.style.left=clamp(c.moveX/100*B.W-g.offsetWidth/2,B.minX,B.maxX-g.offsetWidth)+'px';
-  g.style.top=clamp(c.moveY/100*B.H-g.offsetHeight/2,B.minY,B.maxY-g.offsetHeight)+'px';
-
-  // Skills container
-  let s=c.sScale,L=layoutSkills(s);
-  if(L.w>0){
-    const fit=Math.min(availW/L.w,availH/L.h);
-    if(fit<1){ s*=fit; L=layoutSkills(s); }
-  }
-  curScale=s;
-  const box=$('skills');
-  box.style.left=clamp(c.sx/100*B.W-L.w/2,B.minX,B.maxX-L.w)+'px';
-  box.style.top=clamp(c.sy/100*B.H-L.h/2,B.minY,B.maxY-L.h)+'px';
-
-  try{ localStorage.setItem('fighter-layout-v3',JSON.stringify(cfg)); }catch{}
+function editMove(e){
+  if(!edrag||e.pointerId!==edrag.id) return;
+  const n=edrag.n,p=toLocal(e.clientX,e.clientY),b=bounds(),h=R[n].d/2;
+  const cx=clamp(p.x-edrag.ox,b.minX+h,b.maxX-h),cy=clamp(p.y-edrag.oy,b.minY+h,b.maxY-h);
+  layout[n].x=cx/G.LW*100;
+  layout[n].y=cy/G.LH*100;
+  apply();
 }
+function editUp(e){ if(edrag&&e.pointerId===edrag.id) edrag=null; }
 
-/* ===================== Edit mode: drag the skills container anywhere ===================== */
-let drag=null;
 function setEditing(on){
+  abortAll();
   editing=on;
-  abortActive();
   document.body.classList.toggle('editing',on);
-  $('editBar').hidden=!on;
-  if(on) $('settings').hidden=true;
+  $('settingsPanel').hidden=true;
+  $('editPanel').hidden=!on;
+  if(on){ saved=clone(layout); selectCtl(sel||'move'); }
+  else{ sel=null; for(const c of CONTROLS) ctl[c].classList.remove('sel'); }
+  refreshCancel();
+  updateOverlay();
+  apply();
 }
-const box=$('skills');
-box.onpointerdown=e=>{
-  if(!editing||drag) return;
-  drag={id:e.pointerId,dx:e.clientX-box.offsetLeft,dy:e.clientY-box.offsetTop};
-  box.setPointerCapture(e.pointerId);
+$('sCustom').onclick=()=>setEditing(true);
+$('eSave').onclick=()=>{
+  try{ localStorage.setItem(LS_LAYOUT,JSON.stringify(layout)); }catch{}
+  saved=clone(layout);
+  const b=$('eSave'); b.textContent='Saved ✓'; setTimeout(()=>b.textContent='Save',900);
 };
-box.onpointermove=e=>{
-  if(!drag||e.pointerId!==drag.id) return;
-  const B=bounds(),w=box.offsetWidth,h=box.offsetHeight;
-  const left=clamp(e.clientX-drag.dx,B.minX,B.maxX-w),top=clamp(e.clientY-drag.dy,B.minY,B.maxY-h);
-  box.style.left=left+'px';
-  box.style.top=top+'px';
-  cur().sx=(left+w/2)/B.W*100;
-  cur().sy=(top+h/2)/B.H*100;
-};
-const dragEnd=e=>{
-  if(!drag||e.pointerId!==drag.id) return;
-  drag=null;
+$('eReset').onclick=()=>{ layout=clone(DEFAULT_LAYOUT); apply(); if(sel) selectCtl(sel); };
+$('eExit').onclick=()=>{ layout=clone(saved); setEditing(false); };
+
+/* ============================ Settings + panel placement ============================ */
+$('gear').onclick=()=>{ if(editing) return; resetInput(); $('settingsPanel').hidden=!$('settingsPanel').hidden; placePanels(); };
+$('sClose').onclick=()=>{ $('settingsPanel').hidden=true; };
+$('sFlip').onclick=()=>{
+  flip=!flip;
+  try{ localStorage.setItem(LS_FLIP,flip?'1':'0'); }catch{}
+  resetInput();
   apply();
 };
-box.onpointerup=dragEnd;
-box.onpointercancel=dragEnd;
-$('editBtn').onclick=()=>setEditing(true);
-$('editDone').onclick=()=>setEditing(false);
-
-/* ===================== Settings ===================== */
-const fields=[
-  ['moveX','Move X',10,90,1],
-  ['moveY','Move Y',20,92,1],
-  ['moveSize','Move хэмжээ',90,260,1],
-  ['sScale','Skills хэмжээ',.6,1.5,.05]
-];
-function settings(){
-  $('ranges').replaceChildren();
-  $('settingsTitle').textContent='Controller тохиргоо · '+(isPortrait()?'босоо':'хөндлөн');
-  for(const [k,label,min,max,step] of fields){
-    const l=document.createElement('label'),r=document.createElement('input');
-    l.textContent=label;
-    r.type='range';
-    r.min=min;r.max=max;r.step=step;
-    r.value=cur()[k];
-    r.oninput=()=>{ cur()[k]=Number(r.value); apply(); };
-    l.append(r);
-    $('ranges').append(l);
-  }
+function placePanels(){
+  const b=bounds(),sp=$('settingsPanel'),ep=$('editPanel');
+  sp.style.width=Math.min(280,G.LW-20)+'px';
+  sp.style.left=(b.ins.l+6)+'px';
+  sp.style.top=(b.ins.t+44)+'px';
+  const w=Math.min(330,G.LW-20);
+  ep.style.width=w+'px';
+  ep.style.left=((G.LW-w)/2)+'px';
+  // keep the panel away from the control being edited
+  const top=!sel||R[sel].cy>G.LH/2;
+  if(top){ ep.style.top=(b.minY+4)+'px'; ep.style.bottom='auto'; }
+  else{ ep.style.bottom=(G.LH-b.maxY+4)+'px'; ep.style.top='auto'; }
 }
-$('gear').onclick=()=>{ resetInput(); setEditing(false); $('settings').hidden=!$('settings').hidden; };
-$('done').onclick=()=>{ $('settings').hidden=true; };
-$('reset').onclick=()=>{ cfg[key()]={...D[key()]}; settings(); apply(); };
 
-/* ===================== Resize / orientation ===================== */
-let lastPor=isPortrait();
+/* ============================ Resize / lifecycle ============================ */
 function onResize(){
-  const por=isPortrait();
-  if(por!==lastPor){
-    lastPor=por;
-    resetInput();
-    settings();
-  }
+  const before=G.rot;
   apply();
+  if(G.rot!==before) resetInput();   // coordinates changed under the fingers
 }
 addEventListener('resize',onResize);
 addEventListener('orientationchange',()=>setTimeout(onResize,250));
 if(window.visualViewport) visualViewport.addEventListener('resize',onResize);
-addEventListener('load',()=>requestAnimationFrame(apply));
 addEventListener('blur',resetInput);
 addEventListener('pagehide',resetInput);
 document.addEventListener('visibilitychange',()=>{ if(document.hidden) resetInput(); });
 
-/* ===================== Stop browser scroll / zoom / menus while playing ===================== */
-document.addEventListener('touchmove',e=>{ if(!e.target.closest('#settings')) e.preventDefault(); },{passive:false});
+/* ============================ Stop scroll / zoom / menus ============================ */
+document.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
 document.addEventListener('gesturestart',e=>e.preventDefault());
 document.addEventListener('contextmenu',e=>e.preventDefault());
 
-/* ===================== Init ===================== */
-settings();
-renderSkills(DEFAULT_SKILLS);
-const params=new URLSearchParams(window.location.search);
-const qrPlayerId=params.get('player');
-if(qrPlayerId==='1'||qrPlayerId==='2'){
-  $('player').value=qrPlayerId;
-  connect();
-}
+/* ============================ Init ============================ */
+renderSkills(null);       // preview buttons until the game sends the real loadout
+apply();
+refreshCancel();
+const qp=new URLSearchParams(location.search).get('player');
+if(qp==='1'||qp==='2'){ setPlayer(Number(qp)); connect(); }
 </script>
 </body>
 </html>
