@@ -234,13 +234,12 @@ func _remove_peer(peer_id: int) -> void:
 		controller.release_all()
 
 	player_disconnected.emit(player_id)
-
 func get_local_ip() -> String:
 	for address in IP.get_local_addresses():
+
 		if address.begins_with("192.168."):
 			return address
 
-	for address in IP.get_local_addresses():
 		if address.begins_with("10."):
 			return address
 
