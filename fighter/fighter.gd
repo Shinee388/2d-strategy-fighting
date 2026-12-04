@@ -482,6 +482,8 @@ func _play_anim(anim: StringName) -> void:
 
 func _now() -> float:
 	return Time.get_ticks_msec() / 1000.0
+
+
 func update_aim() -> void:
 	if not fighting or not alive or not is_instance_valid(_controller):
 		_aim_locked = false
@@ -498,8 +500,6 @@ func update_aim() -> void:
 			return
 	aim_indicator.show_aim(aim)
 
-
-# Cast khiisen uyd aim-iig nuuj, shine chiglel ogtol dakhin gargakhgui
 func _lock_aim() -> void:
 	var aim := _controller.get_aim()
 	_aim_locked = aim.length() >= aim_indicator.deadzone
