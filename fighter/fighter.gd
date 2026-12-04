@@ -192,6 +192,7 @@ func _on_slot_released(slot_name: String) -> void:
 		skill.holding = false
 		if skill.busy:
 			skill.release(aim_direction())
+			aim_indicator.hide_aim()
 
 
 # Явж байгаа skill-ийг тасалж, buffer-ийг цэвэрлэнэ
@@ -478,19 +479,11 @@ func _play_anim(anim: StringName) -> void:
 func _now() -> float:
 	return Time.get_ticks_msec() / 1000.0
 
-
 func update_aim() -> void:
 	if not fighting or not alive:
-		aim_indicator.hide_aim()
-		return
-	if state != State.CASTING:
-		aim_indicator.hide_aim()
-		return
-	if state == State.STUNNED:
 		aim_indicator.hide_aim()
 		return
 	if not is_instance_valid(_controller):
 		aim_indicator.hide_aim()
 		return
-
 	aim_indicator.show_aim(_controller.get_aim())

@@ -1,6 +1,6 @@
 [gd_scene format=3 uid="uid://bdt883unqxvff"]
 
-[ext_resource type="Script" uid="uid://cuxw3sqxrr8lc" path="res://skills/fire/Fire_Zone.gd" id="1_k2oro"]
+[ext_resource type="Script" uid="uid://cuxw3sqxrr8lc" path="res://skills/fire/fire_zone.gd" id="1_k2oro"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_zone"]
 radius = 32.0

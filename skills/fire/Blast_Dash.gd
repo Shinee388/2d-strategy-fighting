@@ -68,13 +68,6 @@ func _clear_of_walls(dir: Vector2, height: float, landing: Vector2) -> bool:
 	if walls.is_empty():
 		_set_walls_ignored(false)
 		return true
-
-	for wall in walls:
-		var wall_height: Variant = wall.get("wall_height")
-		if wall_height == null or height <= float(wall_height):
-			_set_walls_ignored(false)
-			return false
-
 	if not _is_free(landing):
 		_set_walls_ignored(false)
 		return false
