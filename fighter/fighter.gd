@@ -43,6 +43,7 @@ var mana: float = 0.0
 var alive: bool = true
 var fighting: bool = false   # true үед л хөдөлнө, skill хийнэ, damage авна
 var last_direction: Vector2 = Vector2.RIGHT
+var move_input: Vector2 = Vector2.ZERO   # одоогийн хөдөлгөөний stick/товч (skill-үүд уншина)
 var state: State = State.IDLE
 var current_skill: BaseSkill = null
 var statuses: Dictionary = {}   # {статус: дуусах цаг}
@@ -59,10 +60,13 @@ var _ready_at: Dictionary = {}               # {slot: cooldown дуусах ца
 @onready var _anim_player: AnimationPlayer = get_node_or_null("AnimationPlayer")
 @onready var _anim_sprite: AnimatedSprite2D = get_node_or_null("AnimatedSprite2D")
 @onready var aim_indicator: AimIndicator = $AimIndicator
+@onready var _body_visual: Node2D = $MeshInstance2D   # үсрэлтийн өндөрт дээш өргөгдөнө
+
 
 func _ready() -> void:
 	health = max_health
 	mana = max_mana
+	set_collision_mask_value(Elements.LAYER_WALL, true)   # чулуун хана биеийг хаана
 	set_controller(_find_or_create_controller())
 
 
@@ -121,6 +125,19 @@ func get_skill(slot_name: String) -> BaseSkill:
 	return slot.get_child(0) as BaseSkill
 
 
+# ---------------- Aim ----------------
+
+# Шид явж байх үед чиглэл удирдахад (Water Cannon, Lightning Bolt, Surf...):
+# aim joystick -> хөдөлгөөний чиглэл -> сүүлийн чиглэл
+func aim_direction() -> Vector2:
+	var aim := _controller.get_aim()
+	if aim.length() > 0.1:
+		return aim.normalized()
+	if move_input != Vector2.ZERO:
+		return move_input.normalized()
+	return last_direction
+
+
 # ---------------- Cast ----------------
 
 # Controller-оос slot_pressed ирэхэд дуудагдана.
@@ -146,12 +163,10 @@ func try_cast(slot_name: String) -> void:
 	var anim: StringName = skill.anim_name
 	_play_anim(anim if anim != &"" else StringName("cast_" + slot_name))
 
-	var direction : Vector2 = _controller.get_aim()
-	if direction == Vector2.ZERO:
-		direction = last_direction
-	else:
-		direction = direction.normalized()
-	skill.use(direction)
+	var direction := aim_direction()
+	skill.holding = true
+	skill.use(direction)   # skill өөрийн кодоо өөрөө ажиллуулна
+
 	# Шууд дууссан skill (жишээ нь fireball) CASTING болохгүй
 	if not skill.busy:
 		current_skill = null
@@ -173,8 +188,10 @@ func cooldown_left(slot_name: String) -> float:
 
 func _on_slot_released(slot_name: String) -> void:
 	var skill := get_skill(slot_name)
-	if skill and skill.busy:
-		skill.release(last_direction)
+	if skill:
+		skill.holding = false
+		if skill.busy:
+			skill.release(aim_direction())
 
 
 # Явж байгаа skill-ийг тасалж, buffer-ийг цэвэрлэнэ
@@ -183,6 +200,7 @@ func _interrupt_skill() -> void:
 	current_skill = null
 	_buffered_slot = ""
 	if skill and is_instance_valid(skill):
+		skill.holding = false
 		skill.cancel()
 
 
@@ -212,9 +230,11 @@ func _set_state(new_state: State) -> void:
 
 # Бүх цохилт эндээр орно: damage, түлхэлт, статус, элементийн урвал.
 #   body.take_hit(20.0, &"fire", caster, 0.0, {&"burning": 2.0})
-# knockback = түлхэх хүч (source-оос холдох чиглэлд), incoming = {статус: хугацаа}
+# knockback = түлхэх хүч. Чиглэл: knockback_dir өгсөн бол тэр, үгүй бол source-оос холдох.
+# incoming = {статус: хугацаа}
 func take_hit(damage: float, element: StringName = &"", source: Node2D = null,
-		knockback: float = 0.0, incoming: Dictionary = {}) -> void:
+		knockback: float = 0.0, incoming: Dictionary = {},
+		knockback_dir: Vector2 = Vector2.ZERO) -> void:
 	if not alive or not fighting:
 		return
 
@@ -228,9 +248,11 @@ func take_hit(damage: float, element: StringName = &"", source: Node2D = null,
 		_remove_status(&"wet")               # гал унтарч, ус ууршина
 		effects.erase(&"burning")
 
-	if knockback > 0.0 and is_instance_valid(source):
-		var away := (global_position - source.global_position).normalized()
-		_knock = (_knock + away * knockback).limit_length(MAX_KNOCKBACK)
+	if knockback > 0.0:
+		var push := knockback_dir.normalized()
+		if push == Vector2.ZERO and is_instance_valid(source):
+			push = (global_position - source.global_position).normalized()
+		_knock = (_knock + push * knockback).limit_length(MAX_KNOCKBACK)
 
 	if damage > 0.0:
 		_apply_damage(damage)
@@ -338,6 +360,21 @@ func _update_statuses(delta: float) -> void:
 		_set_state(State.IDLE)
 
 
+# ---------------- Mobility туслахууд ----------------
+
+# Агшин зуурын шилжилт (Lightning Shift). Хурд, түлхэлтийг тэглэнэ.
+func teleport_to(pos: Vector2) -> void:
+	global_position = pos
+	velocity = Vector2.ZERO
+	_move_velocity = Vector2.ZERO
+	_knock = Vector2.ZERO
+
+
+# Үсрэлтийн өндөр (px). Зөвхөн дүрслэл: биеийн visual дээш гарна, collision газарт үлдэнэ.
+func set_air_height(height: float) -> void:
+	_body_visual.position.y = -height / scale.y
+
+
 # ---------------- Үхэх / Reset ----------------
 
 func _die() -> void:
@@ -346,11 +383,13 @@ func _die() -> void:
 	velocity = Vector2.ZERO
 	_move_velocity = Vector2.ZERO
 	_knock = Vector2.ZERO
+	move_input = Vector2.ZERO
 	modulate.a = 0.35
 
 	_interrupt_skill()
 	_clear_statuses()
 	_set_state(State.IDLE)
+	set_air_height(0.0)
 
 	_play_anim(&"die")
 	died.emit(player_id)
@@ -361,6 +400,7 @@ func reset_for_match(spawn_pos: Vector2) -> void:
 	velocity = Vector2.ZERO
 	_move_velocity = Vector2.ZERO
 	_knock = Vector2.ZERO
+	move_input = Vector2.ZERO
 	health = max_health
 	mana = max_mana
 	alive = true
@@ -372,6 +412,7 @@ func reset_for_match(spawn_pos: Vector2) -> void:
 	_ready_at.clear()
 	_clear_statuses()
 	_set_state(State.IDLE)
+	set_air_height(0.0)
 	for slot_name in slots:
 		var skill := get_skill(slot_name)
 		if skill:
@@ -385,7 +426,8 @@ func reset_for_match(spawn_pos: Vector2) -> void:
 
 func _physics_process(delta: float) -> void:
 	update_aim()
-	
+	move_input = _controller.get_move() if (fighting and alive) else Vector2.ZERO
+
 	if not fighting:
 		_knock = Vector2.ZERO
 		_move_velocity = Vector2.ZERO
@@ -393,27 +435,29 @@ func _physics_process(delta: float) -> void:
 		move_and_slide()
 		return
 
-
 	_knock = _knock.move_toward(Vector2.ZERO, knockback_decay * delta)
 
 	_update_statuses(delta)
 	if not fighting:   # шатаж үхсэн бол
 		return
 
+	# Товч барьж байх үед skill-д кадр бүр мэдэгдэнэ (channel, charge)
+	if state == State.CASTING and is_instance_valid(current_skill) and current_skill.holding:
+		current_skill.hold(delta)
+
 	if state == State.STUNNED:
 		_move_velocity = _move_velocity.move_toward(Vector2.ZERO, friction * delta)
 	elif state == State.CASTING and is_instance_valid(current_skill) and current_skill.locks_movement:
 		_move_velocity = current_skill.lunge_velocity   # cast хийж байхдаа skill-ийн lunge
 	else:
-		var input_dir := _controller.get_move()
-		if input_dir != Vector2.ZERO:
-			last_direction = input_dir.normalized()
-			_move_velocity = _move_velocity.move_toward(input_dir * speed, acceleration * delta)
+		if move_input != Vector2.ZERO:
+			last_direction = move_input.normalized()
+			_move_velocity = _move_velocity.move_toward(move_input * speed, acceleration * delta)
 		else:
 			_move_velocity = _move_velocity.move_toward(Vector2.ZERO, friction * delta)
 
 		if state == State.IDLE:
-			_play_anim(&"run" if input_dir != Vector2.ZERO else &"idle")
+			_play_anim(&"run" if move_input != Vector2.ZERO else &"idle")
 
 	velocity = _move_velocity + _knock
 	move_and_slide()
@@ -434,15 +478,17 @@ func _play_anim(anim: StringName) -> void:
 func _now() -> float:
 	return Time.get_ticks_msec() / 1000.0
 
+
 func update_aim() -> void:
 	if not fighting or not alive:
 		aim_indicator.hide_aim()
 		return
-
+	if state != State.CASTING:
+		aim_indicator.hide_aim()
+		return
 	if state == State.STUNNED:
 		aim_indicator.hide_aim()
 		return
-
 	if not is_instance_valid(_controller):
 		aim_indicator.hide_aim()
 		return

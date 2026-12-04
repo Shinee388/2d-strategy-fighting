@@ -8,15 +8,17 @@ signal finished
 # cooldown, mana_spend нь зөвхөн өгөгдөл. Тооцоолол, шалгалтыг Fighter хийнэ.
 @export var cooldown: float = 0.5
 @export var mana_spend: float = 0.0   # 0 = үнэгүй
+@export var element: StringName = &""   # &"fire", &"water", &"earth", &"air", &"lightning"
 @export var anim_name: StringName = &""   # хоосон бол Fighter "cast_<slot>" тоглуулна
 @export var locks_movement: bool = true   # false бол cast хийж байхдаа хөдөлж болно
 
 var caster: Node2D
 var lunge_velocity: Vector2 = Vector2.ZERO
 var is_projectile: bool = false  # true бол slot-ийн загвар биш, spawn хийгдсэн хуулбар
+var holding: bool = false        # товч дарагдсан хэвээр байна (Fighter удирдана)
 
-# busy-г true/false болгох бүрт setter ажиллана. Одоо байгаа skill-үүд
-# `busy = false` гэж бичсэн хэвээрээ finished signal-ийг өөрөө ялгарна.
+# busy-г true/false болгох бүрт setter ажиллана. `busy = false` гэж бичихэд
+# finished signal автоматаар ялгарна.
 var busy: bool = false:
 	set(value):
 		var was_busy := busy
@@ -28,6 +30,11 @@ var busy: bool = false:
 # Товч дарах үед. Дарааллаар хийгддэг skill бол энд `busy = true` болгоод
 # await ашиглаж болно.
 func use(_direction: Vector2) -> void:
+	pass
+
+
+# Товч барьж байх хугацаанд кадр бүр (busy + holding үед л). Channel, charge skill-д.
+func hold(_delta: float) -> void:
 	pass
 
 
@@ -50,7 +57,7 @@ func go_dormant() -> void:
 	set_physics_process(false)
 
 
-# Skill-ийн scene-ээ хуулж Arena-д spawn хийнэ. props-ийг _ready-ээс өмнө онооно.
+# Skill-ийн scene-ээ хуулж ActiveSkills-д spawn хийнэ. props-ийг _ready-ээс өмнө онооно.
 func spawn_copy(dir: Vector2, offset: float, props: Dictionary = {}) -> BaseSkill:
 	var copy: BaseSkill = (load(scene_file_path) as PackedScene).instantiate()
 	copy.is_projectile = true
@@ -58,9 +65,40 @@ func spawn_copy(dir: Vector2, offset: float, props: Dictionary = {}) -> BaseSkil
 	copy.add_to_group("projectiles")
 	for key in props:
 		copy.set(key, props[key])
-	caster.get_parent().add_child(copy)
+	container(&"ActiveSkills").add_child(copy)
 	copy.global_position = caster.global_position + dir * offset
 	return copy
+
+
+# Талбайд үлдэх объект (гал, ус, хана...) ArenaEffects-д үүсгэнэ.
+# props-ийг _ready-ээс өмнө онооно. Объект өөрөө "projectiles" group-д орвол
+# round төгсөхөд Arena цэвэрлэнэ.
+func spawn_effect(scene: PackedScene, pos: Vector2, props: Dictionary = {},
+		container_name: StringName = &"ArenaEffects") -> Node2D:
+	var node: Node2D = scene.instantiate()
+	for key in props:
+		node.set(key, props[key])
+	container(container_name).add_child(node)
+	node.global_position = pos
+	return node
+
+
+# Arena доторх ActiveSkills / ArenaEffects container. Байхгүй бол үүсгэнэ.
+# ArenaEffects нь тоглогчдын доор зурагдана (газар дээрх эффект).
+func container(container_name: StringName) -> Node:
+	var arena: Node = get_tree().get_first_node_in_group("arena")
+	if arena == null:
+		arena = caster.get_parent().get_parent()   # Fighter -> players -> Arena
+
+	var node := arena.get_node_or_null(String(container_name))
+	if node == null:
+		node = Node2D.new()
+		node.name = container_name
+		arena.add_child(node)
+		var players := arena.get_node_or_null("players")
+		if container_name == &"ArenaEffects" and players:
+			arena.move_child(node, players.get_index())
+	return node
 
 
 # Skill устахад timer нь хамт устдаг
@@ -75,4 +113,5 @@ func wait(seconds: float) -> void:
 
 func reset_state() -> void:
 	busy = false
+	holding = false
 	lunge_velocity = Vector2.ZERO

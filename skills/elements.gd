@@ -1,4 +1,9 @@
 class_name Elements
+
+const LAYER_WALL: int = 7       # StoneWall-ийн physics layer (Fighter үүнийг mask-даа авна)
+const BOOST_MULTIPLIER: float = 1.3
+
+# "миний элемент>нөгөө" -> надад юу болох
 const CLASH := {
 	"fire>water": &"die",   "water>fire": &"pass",
 	"fire>earth": &"die",   "earth>fire": &"pass",
@@ -11,5 +16,41 @@ const CLASH := {
 	"earth>lightning": &"pass", "lightning>earth": &"die",
 	"air>lightning": &"pass", "lightning>air": &"pass",
 }
+
+
 static func clash(mine: StringName, other: StringName) -> StringName:
 	return CLASH.get("%s>%s" % [mine, other], &"pass")
+
+
+# Хоёр объект (Area2D, StaticBody2D...) мөргөлдөхөд хоёр талдаа дуудна.
+# Объект бүр `element` property-тэй байх ёстой. Дараах method-уудаас байгааг нь дуудна:
+#   extinguish()       - унтрах/устах
+#   amplify(multiplier) - хүч нэмэгдэх
+#   spread(source)     - (гал) тархах, source = тарааж буй объект
+#   electrify()        - (ус) цахилгаанжих
+static func react(a: Node, b: Node) -> void:
+	_apply(a, b)
+	_apply(b, a)
+
+
+static func _apply(me: Node, other: Node) -> void:
+	if not is_instance_valid(me) or not is_instance_valid(other):
+		return
+	if not ("element" in me and "element" in other):
+		return
+
+	var result := clash(me.get("element"), other.get("element"))
+	if result == &"die":
+		if me.has_method("extinguish"):
+			me.extinguish()
+		else:
+			me.queue_free()
+	elif result == &"boost":
+		if me.has_method("amplify"):
+			me.amplify(BOOST_MULTIPLIER)
+	elif result == &"spread":
+		if other.has_method("spread"):
+			other.spread(me)
+	elif result == &"conduct":
+		if other.has_method("electrify"):
+			other.electrify()
