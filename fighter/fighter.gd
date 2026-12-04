@@ -37,6 +37,9 @@ const STUN_STATUSES: Array[StringName] = [&"stun", &"shock"]   # үйлдэл х
 	"skill3": $skill3,
 	"mobility": $mobility,
 }
+const AIM_REARM_DOT: float = 0.9   # ~25 gradus uurchlugduhud sum dahin haragdana
+var _aim_locked: bool = false
+var _aim_lock_dir: Vector2 = Vector2.ZERO
 
 var health: float = 0.0
 var mana: float = 0.0
@@ -164,6 +167,7 @@ func try_cast(slot_name: String) -> void:
 	_play_anim(anim if anim != &"" else StringName("cast_" + slot_name))
 
 	var direction := aim_direction()
+	_lock_aim()
 	skill.holding = true
 	skill.use(direction)   # skill өөрийн кодоо өөрөө ажиллуулна
 
@@ -478,12 +482,26 @@ func _play_anim(anim: StringName) -> void:
 
 func _now() -> float:
 	return Time.get_ticks_msec() / 1000.0
-
 func update_aim() -> void:
-	if not fighting or not alive:
+	if not fighting or not alive or not is_instance_valid(_controller):
+		_aim_locked = false
 		aim_indicator.hide_aim()
 		return
-	if not is_instance_valid(_controller):
-		aim_indicator.hide_aim()
-		return
-	aim_indicator.show_aim(_controller.get_aim())
+
+	var aim := _controller.get_aim()
+	if _aim_locked:
+		var neutral := aim.length() < aim_indicator.deadzone
+		if neutral or aim.normalized().dot(_aim_lock_dir) < AIM_REARM_DOT:
+			_aim_locked = false   # stick sulrav esvel chiglel uurchlugdlu
+		else:
+			aim_indicator.hide_aim()
+			return
+	aim_indicator.show_aim(aim)
+
+
+# Cast khiisen uyd aim-iig nuuj, shine chiglel ogtol dakhin gargakhgui
+func _lock_aim() -> void:
+	var aim := _controller.get_aim()
+	_aim_locked = aim.length() >= aim_indicator.deadzone
+	_aim_lock_dir = aim.normalized()
+	aim_indicator.hide_aim()
