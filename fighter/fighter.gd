@@ -159,6 +159,7 @@ func try_cast(slot_name: String) -> void:
 		return
 	if not spend_mana(skill.mana_spend):
 		not_enough_mana.emit(slot_name)
+		_lock_aim()
 		return
 
 	_ready_at[slot_name] = _now() + skill.cooldown
@@ -169,9 +170,8 @@ func try_cast(slot_name: String) -> void:
 	var direction := aim_direction()
 	_lock_aim()
 	skill.holding = true
-	skill.use(direction)   # skill өөрийн кодоо өөрөө ажиллуулна
+	skill.use(direction)   
 
-	# Шууд дууссан skill (жишээ нь fireball) CASTING болохгүй
 	if not skill.busy:
 		current_skill = null
 		return
@@ -443,10 +443,10 @@ func _physics_process(delta: float) -> void:
 	_knock = _knock.move_toward(Vector2.ZERO, knockback_decay * delta)
 
 	_update_statuses(delta)
-	if not fighting:   # шатаж үхсэн бол
+	if not fighting:   
 		return
 
-	# Товч барьж байх үед skill-д кадр бүр мэдэгдэнэ (channel, charge)
+	
 	if state == State.CASTING and is_instance_valid(current_skill) and current_skill.holding:
 		current_skill.hold(delta)
 
