@@ -30,6 +30,14 @@ const ALL_SLOTS := [
 # Path нь бодит PackedScene файл байх ёстой.
 const CATALOG := [
 	{
+		"name": "Water Cannon", "element": "Water", "type": "skill",
+		"path": "res://skills/water/water_cannon.tscn"
+	},
+	{
+		"name": "Water Surf", "element": "Water", "type": "mobility",
+		"path": "res://skills/water/water_surf.tscn"
+	},
+	{
 		"name": "Blast Dash",
 		 "element": "Fire",
 		 "type": "mobility",

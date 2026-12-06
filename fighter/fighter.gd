@@ -37,9 +37,6 @@ const STUN_STATUSES: Array[StringName] = [&"stun", &"shock"]   # үйлдэл х
 	"skill3": $skill3,
 	"mobility": $mobility,
 }
-const AIM_REARM_DOT: float = 0.9   # ~25 gradus uurchlugduhud sum dahin haragdana
-var _aim_locked: bool = false
-var _aim_lock_dir: Vector2 = Vector2.ZERO
 
 var health: float = 0.0
 var mana: float = 0.0
@@ -133,12 +130,17 @@ func get_skill(slot_name: String) -> BaseSkill:
 # Шид явж байх үед чиглэл удирдахад (Water Cannon, Lightning Bolt, Surf...):
 # aim joystick -> хөдөлгөөний чиглэл -> сүүлийн чиглэл
 func aim_direction() -> Vector2:
+	var steer := steer_input()
+	return steer if steer != Vector2.ZERO else last_direction
+
+
+# Шид явж байх үед чиглэл тохируулах оролт: aim joystick, үгүй бол хөдөлгөөний stick.
+# Оролт байхгүй бол ZERO (skill өөрийн чиглэлээ хадгална).
+func steer_input() -> Vector2:
 	var aim := _controller.get_aim()
 	if aim.length() > 0.1:
 		return aim.normalized()
-	if move_input != Vector2.ZERO:
-		return move_input.normalized()
-	return last_direction
+	return move_input.normalized()
 
 
 # ---------------- Cast ----------------
@@ -159,7 +161,6 @@ func try_cast(slot_name: String) -> void:
 		return
 	if not spend_mana(skill.mana_spend):
 		not_enough_mana.emit(slot_name)
-		_lock_aim()
 		return
 
 	_ready_at[slot_name] = _now() + skill.cooldown
@@ -168,10 +169,10 @@ func try_cast(slot_name: String) -> void:
 	_play_anim(anim if anim != &"" else StringName("cast_" + slot_name))
 
 	var direction := aim_direction()
-	_lock_aim()
 	skill.holding = true
-	skill.use(direction)   
+	skill.use(direction)   # skill өөрийн кодоо өөрөө ажиллуулна
 
+	# Шууд дууссан skill (жишээ нь fireball) CASTING болохгүй
 	if not skill.busy:
 		current_skill = null
 		return
@@ -196,7 +197,6 @@ func _on_slot_released(slot_name: String) -> void:
 		skill.holding = false
 		if skill.busy:
 			skill.release(aim_direction())
-			aim_indicator.hide_aim()
 
 
 # Явж байгаа skill-ийг тасалж, buffer-ийг цэвэрлэнэ
@@ -443,10 +443,10 @@ func _physics_process(delta: float) -> void:
 	_knock = _knock.move_toward(Vector2.ZERO, knockback_decay * delta)
 
 	_update_statuses(delta)
-	if not fighting:   
+	if not fighting:   # шатаж үхсэн бол
 		return
 
-	
+	# Товч барьж байх үед skill-д кадр бүр мэдэгдэнэ (channel, charge)
 	if state == State.CASTING and is_instance_valid(current_skill) and current_skill.holding:
 		current_skill.hold(delta)
 
@@ -485,23 +485,16 @@ func _now() -> float:
 
 
 func update_aim() -> void:
-	if not fighting or not alive or not is_instance_valid(_controller):
-		_aim_locked = false
+	if not fighting or not alive:
 		aim_indicator.hide_aim()
 		return
 
-	var aim := _controller.get_aim()
-	if _aim_locked:
-		var neutral := aim.length() < aim_indicator.deadzone
-		if neutral or aim.normalized().dot(_aim_lock_dir) < AIM_REARM_DOT:
-			_aim_locked = false   # stick sulrav esvel chiglel uurchlugdlu
-		else:
-			aim_indicator.hide_aim()
-			return
-	aim_indicator.show_aim(aim)
+	if state == State.STUNNED:
+		aim_indicator.hide_aim()
+		return
 
-func _lock_aim() -> void:
-	var aim := _controller.get_aim()
-	_aim_locked = aim.length() >= aim_indicator.deadzone
-	_aim_lock_dir = aim.normalized()
-	aim_indicator.hide_aim()
+	if not is_instance_valid(_controller):
+		aim_indicator.hide_aim()
+		return
+
+	aim_indicator.show_aim(_controller.get_aim())
