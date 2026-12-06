@@ -10,7 +10,7 @@ const WALL_MARGIN: float = 6.0
 @export var jump_duration: float = 0.45
 @export var max_jump_height: float = 40.0    # харагдах өндөр (px), ханыг давах өндөр
 @export var zone_radius: float = 30.0        # эхэлсэн газарт үлдэх галын хэмжээ
-@export var zone_duration: float = 3.5
+@export var zone_duration: float = 28.0
 @export var burst_size: float = 42.0         # ар талын тэсрэлтийн хэмжээ
 
 var _walls_ignored: bool = false

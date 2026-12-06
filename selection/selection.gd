@@ -31,7 +31,7 @@ const ALL_SLOTS := [
 const CATALOG := [
 	{
 		"name": "Lightning Shift", "element": "Lightning" , "type": "mobility",
-		"path": "res://skills/lightning/lightning_shift.gd"
+		"path": "res://skills/lightning/lightning_shift.tscn"
 	},
 	{
 		"name": "Lightning Bolt" , "element": "Lightning" , "type": "skill",

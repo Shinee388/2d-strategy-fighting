@@ -6,7 +6,7 @@ extends Area2D
 const BASE_RADIUS: float = 32.0   # scene дэх CollisionShape2D-ийн радиус
 
 @export var element: StringName = &"fire"
-@export var duration: float = 4.0
+@export var duration: float = 28.0
 @export var radius: float = 28.0
 @export var tick: float = 0.25
 @export var burn_time: float = 1.0        # tick бүрд шинэчлэгдэх burning хугацаа

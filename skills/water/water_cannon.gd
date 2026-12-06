@@ -33,7 +33,7 @@ const WATER_ZONE := preload("res://skills/water/water_zone.tscn")
 @export var puddle_radius: float = 22.0     # шинэ усан талбайн эхний хэмжээ
 @export var puddle_grow: float = 6.0        # байгаа ус дээр цацах бүрт томрох хэмжээ
 @export var puddle_max_radius: float = 80.0
-@export var puddle_duration: float = 6.0
+@export var puddle_duration: float = 32.0
 
 # --- controller төлөв ---
 var _stream: Node2D

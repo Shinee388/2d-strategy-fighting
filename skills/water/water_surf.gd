@@ -12,7 +12,7 @@ const WATER_ZONE := preload("res://skills/water/water_zone.tscn")
 @export_group("Trail")
 @export var trail_spacing: float = 56.0
 @export var trail_radius: float = 26.0
-@export var trail_duration: float = 5.0
+@export var trail_duration: float = 32.0
 
 @onready var _visual: Node2D = $Visual
 @onready var _wave: Node2D = $Visual/WaveVisual

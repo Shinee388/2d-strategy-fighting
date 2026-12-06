@@ -17,7 +17,7 @@ const BASE_RADIUS: float = 10.0   # CircleShape2D-ийн радиус (scale = 1
 @export_group("Trail")
 @export var trail_spacing: float = 36.0       # хэдэн px тутамд галын мөр үлдээх
 @export var trail_zone_ratio: float = 0.8     # мөрийн радиус = fireball радиусын хэдэн хувь
-@export var trail_duration: float = 3.0       # галын мөр хэдэн секунд шатах
+@export var trail_duration: float = 28.0       # галын мөр хэдэн секунд шатах
 
 var direction: Vector2 = Vector2.RIGHT
 var _age: float = 0.0

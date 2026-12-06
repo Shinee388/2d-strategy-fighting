@@ -6,7 +6,7 @@ extends Area2D
 const BASE_RADIUS: float = 32.0   # scene дэх CollisionShape2D-ийн радиус
 
 @export var element: StringName = &"water"
-@export var duration: float = 6.0
+@export var duration: float = 32.0
 @export var radius: float = 40.0
 @export var tick: float = 0.3
 @export var wet_time: float = 3.0      # дотор байгаа хүнд өгөх wet статус (0 = өгөхгүй)

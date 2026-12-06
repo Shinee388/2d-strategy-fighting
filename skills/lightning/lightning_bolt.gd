@@ -18,7 +18,7 @@ enum Phase { IDLE, CHARGING, RECOVERY }
 @export_group("Ground fire")
 @export var ignite_ground: bool = true   # khuukhuri gazar onokhod gal uusgene
 @export var fire_zone_radius: float = 26.0
-@export var fire_zone_duration: float = 2.5
+@export var fire_zone_duration: float = 28.0
 
 @export_group("Visual")
 @export var segments: int = 14
