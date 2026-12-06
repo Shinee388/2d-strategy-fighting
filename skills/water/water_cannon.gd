@@ -13,8 +13,8 @@ extends BaseSkill
 const WATER_ZONE := preload("res://skills/water/water_zone.tscn")
 
 @export_group("Stream")
-@export var max_range: float = 260.0
-@export var start_reach: float = 70.0       # эхлэх үеийн урт
+@export var max_range: float = 1000.0
+@export var start_reach: float = 200.0       # эхлэх үеийн урт
 @export var reach_speed: float = 160.0      # урт секундэд хэдэн px-ээр нэмэгдэх
 @export var stream_width: float = 22.0
 @export var max_duration: float = 4.0       # дахин дарахгүй бол өөрөө зогсох хугацаа
