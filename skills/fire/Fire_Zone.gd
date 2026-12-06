@@ -17,6 +17,7 @@ const BASE_RADIUS: float = 32.0   # scene дэх CollisionShape2D-ийн рад�
 @export var spread_distance: float = 40.0
 
 var caster: Node2D
+var kind: StringName = &"field"   # талбайн үлдэгдэл: шидийг хаахгүй
 
 var _age: float = 0.0
 var _tick_left: float = 0.0

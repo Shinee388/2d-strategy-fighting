@@ -1,18 +1,26 @@
 extends BaseSkill
-# Water Cannon: channel skill. Товч барьж байх хугацаанд ус цацна, чиглэлийг удирдаж болно.
+# Water Cannon: channel skill.
+#   - Дарж чиглүүлээд тавихад ус цацаж эхэлнэ. Товч суллагдсаны дараа ч үргэлжилнэ.
+#   - Урсгалын урт аажмаар нэмэгдэнэ.
+#   - Хөдөлгөөний stick (эсвэл aim stick)-ээр чиглэлийг удирдана. Caster байрандаа зогсоно.
+#   - Товчийг ДАХИН дарвал цуцлагдана (Fighter repress_cancels-ээр шийднэ). Өөр шид
+#     дарвал ч таслагдана (interruptible). max_duration дуусахад өөрөө зогсоно.
+#   - Урсгалын төгсгөл газар ус үлдээнэ. Усгүй газарт шинэ ус, байгаа ус дээр бол ус цугларч томорно.
 # Нэг scene хоёр үүрэгтэй:
 #   - slot дахь загвар (controller): use() дотор урсгал үүсгэж, чиглэлийг шинэчилнэ
 #   - spawn хийгдсэн урсгал (is_projectile): дүрслэл, hitbox, damage, ус үлдээх
-# Утаснаас товч дараад шууд суллахад min_duration хугацаанд цацна.
 
 const WATER_ZONE := preload("res://skills/water/water_zone.tscn")
 
 @export_group("Stream")
 @export var max_range: float = 260.0
+@export var start_reach: float = 70.0       # эхлэх үеийн урт
+@export var reach_speed: float = 160.0      # урт секундэд хэдэн px-ээр нэмэгдэх
 @export var stream_width: float = 22.0
-@export var min_duration: float = 0.5       # товч шууд суллавал ч энэ хугацаанд цацна
-@export var max_duration: float = 2.5
+@export var max_duration: float = 4.0       # дахин дарахгүй бол өөрөө зогсох хугацаа
 @export var turn_speed_deg: float = 160.0   # чиглэл хэр хурдан эргэх (градус/сек)
+@export var hold_to_fire: bool = false      # true бол товч барьж байх хугацаанд л цацна
+@export var min_duration: float = 0.5       # (hold_to_fire үед) шууд суллавал ч цацах хугацаа
 
 @export_group("Hit")
 @export var damage_per_tick: float = 3.0
@@ -22,9 +30,10 @@ const WATER_ZONE := preload("res://skills/water/water_zone.tscn")
 
 @export_group("Puddle")
 @export var puddle_interval: float = 0.3
-@export var puddle_radius: float = 34.0
+@export var puddle_radius: float = 22.0     # шинэ усан талбайн эхний хэмжээ
+@export var puddle_grow: float = 6.0        # байгаа ус дээр цацах бүрт томрох хэмжээ
+@export var puddle_max_radius: float = 80.0
 @export var puddle_duration: float = 6.0
-@export var puddle_merge_ratio: float = 0.7   # ойр байгаа усан дээр шинийг үүсгэхгүй, сунгана
 
 # --- controller төлөв ---
 var _stream: Node2D
@@ -32,6 +41,7 @@ var _dir: Vector2 = Vector2.RIGHT
 
 # --- урсгалын төлөв ---
 var _ending: bool = false
+var _reach: float = 0.0
 var _length: float = 0.0
 var _time: float = 0.0
 var _hit_left: float = 0.0
@@ -48,6 +58,8 @@ func _init() -> void:
 	cooldown = 4.0
 	mana_spend = 25.0
 	element = &"water"
+	interruptible = true      # өөр шид дарвал таслагдана
+	repress_cancels = true    # дахин дарвал цуцлагдана
 
 
 func _ready() -> void:
@@ -55,10 +67,10 @@ func _ready() -> void:
 		go_dormant()
 		return
 
+	_reach = start_reach
 	area_entered.connect(_on_area_entered)
 	_outer.width = stream_width
 	_inner.width = stream_width * 0.5
-	_ray.target_position = Vector2(max_range, 0.0)
 	# Урсгал зөвхөн хана, boundary-д зогсоно. Тоглогчдыг ray алгасна.
 	_ray.add_exception(caster)
 	for sibling in caster.get_parent().get_children():
@@ -77,7 +89,7 @@ func use(dir: Vector2) -> void:
 	_stream = spawn_copy(_dir, 0.0)
 
 	var t := 0.0
-	while busy and t < max_duration and (holding or t < min_duration):
+	while busy and t < max_duration and (not hold_to_fire or holding or t < min_duration):
 		var delta := get_physics_process_delta_time()
 		t += delta
 		_steer(delta)
@@ -136,6 +148,7 @@ func _physics_process(delta: float) -> void:
 		return
 
 	_time += delta
+	_reach = minf(_reach + reach_speed * delta, max_range)   # урт аажмаар нэмэгдэнэ
 	_update_length()
 	_update_visual()
 
@@ -150,10 +163,11 @@ func _physics_process(delta: float) -> void:
 		_drop_puddle()
 
 
-# Урд хана байвал урсгалын урт хананд хүрэх зай хүртэл богиноно
+# Урт нь одоогийн reach. Урд хана байвал хананд хүрэх зай хүртэл богиноно
 func _update_length() -> void:
+	_ray.target_position = Vector2(_reach, 0.0)
 	_ray.force_raycast_update()
-	_length = max_range
+	_length = _reach
 	if _ray.is_colliding():
 		_length = global_position.distance_to(_ray.get_collision_point())
 
@@ -189,7 +203,7 @@ func _hit_targets() -> void:
 
 	for area in get_overlapping_areas():
 		if area != self and "element" in area:
-			Elements.react(self, area)   # галыг унтраана
+			Elements.react(self, area)   # галын талбайг унтраана
 
 
 func _on_area_entered(area: Area2D) -> void:
@@ -197,12 +211,14 @@ func _on_area_entered(area: Area2D) -> void:
 		Elements.react(self, area)
 
 
-# Төгсгөлд нь усан талбай. Ойр байгаа ус байвал шинийг үүсгэлгүй сунгана
+# Төгсгөлд нь ус үлдээнэ. Усгүй газарт шинэ ус, байгаа ус дээр бол цугларч томорно.
+# Урсгалын төгсгөл чиглэл өөрчлөгдөх, урт нэмэгдэх тусам хөдөлдөг тул замдаа ус үлдэнэ.
 func _drop_puddle() -> void:
 	var pos := global_position + Vector2.from_angle(global_rotation) * _length
 	for zone in get_tree().get_nodes_in_group("water_zones"):
-		if zone.global_position.distance_to(pos) < puddle_radius * puddle_merge_ratio:
+		if zone.global_position.distance_to(pos) < zone.radius:
 			zone.refresh(puddle_duration)
+			zone.grow(puddle_grow, puddle_max_radius)
 			return
 	spawn_effect(WATER_ZONE, pos, {
 		"radius": puddle_radius,

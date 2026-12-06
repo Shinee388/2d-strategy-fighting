@@ -22,6 +22,8 @@ func _init() -> void:
 	cooldown = 3.5
 	mana_spend = 15.0
 	element = &"water"
+	interruptible = true      # surf хийж байхад өөр шид орж ирж болно
+	repress_cancels = true    # Surf товчийг дахин дарвал зогсоно
 
 
 func _ready() -> void:

@@ -152,12 +152,30 @@ func try_cast(slot_name: String) -> void:
 		return
 	if state == State.STUNNED:
 		return
-	if state != State.IDLE:
-		_buffer(slot_name)
+	var skill := get_skill(slot_name)
+	if skill == null:
 		return
 
-	var skill := get_skill(slot_name)
-	if skill == null or cooldown_left(slot_name) > 0.0:
+	# Өөр шид ажиллаж байгаа үед: Fighter зөвхөн шалгана, ажиллагааг skill өөрөө шийднэ
+	if state == State.CASTING:
+		var running := current_skill
+		if not is_instance_valid(running):
+			_set_state(State.IDLE)
+		elif skill == running:
+			# Ажиллаж буй шидийн товчийг дахин дарвал цуцлагдана (Water Cannon, Water Surf)
+			if running.repress_cancels:
+				_end_current_skill()
+			return
+		elif running.interruptible:
+			# Өөр шид орж ирвэл таслана. Шинэ шид хийгдэх боломжгүй бол таслахгүй.
+			if cooldown_left(slot_name) > 0.0 or mana < skill.mana_spend:
+				return
+			_end_current_skill()
+		else:
+			_buffer(slot_name)
+			return
+
+	if cooldown_left(slot_name) > 0.0:
 		return
 	if not spend_mana(skill.mana_spend):
 		not_enough_mana.emit(slot_name)
@@ -197,6 +215,12 @@ func _on_slot_released(slot_name: String) -> void:
 		skill.holding = false
 		if skill.busy:
 			skill.release(aim_direction())
+
+
+# Ажиллаж байгаа skill-ийг цуцлаад Fighter-ийг чөлөөлнө (дахин дарах, өөр шид орж ирэх үед)
+func _end_current_skill() -> void:
+	_interrupt_skill()
+	_set_state(State.IDLE)
 
 
 # Явж байгаа skill-ийг тасалж, buffer-ийг цэвэрлэнэ

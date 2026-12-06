@@ -11,8 +11,11 @@ signal finished
 @export var element: StringName = &""   # &"fire", &"water", &"earth", &"air", &"lightning"
 @export var anim_name: StringName = &""   # хоосон бол Fighter "cast_<slot>" тоглуулна
 @export var locks_movement: bool = true   # false бол cast хийж байхдаа хөдөлж болно
+@export var interruptible: bool = false   # true бол өөр шид дарахад энэ шид таслагдана (Surf, Cannon)
+@export var repress_cancels: bool = false # true бол ажиллаж байхад энэ товчийг дахин дарвал цуцлагдана
 
 var caster: Node2D
+var kind: StringName = &"projectile"   # &"projectile" (шид), &"field" (талбайн үлдэгдэл), &"wall" (хана)
 var lunge_velocity: Vector2 = Vector2.ZERO
 var is_projectile: bool = false  # true бол slot-ийн загвар биш, spawn хийгдсэн хуулбар
 var holding: bool = false        # товч дарагдсан хэвээр байна (Fighter удирдана)

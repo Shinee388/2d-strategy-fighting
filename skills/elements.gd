@@ -39,7 +39,21 @@ static func _apply(me: Node, other: Node) -> void:
 	if not ("element" in me and "element" in other):
 		return
 
-	var result := clash(me.get("element"), other.get("element"))
+	var my_element: StringName = me.get("element")
+	var other_element: StringName = other.get("element")
+	var result := clash(my_element, other_element)
+
+	# Талбайн үлдэгдэл (гал, ус) шидийг хаахгүй. Зөвхөн хана (Earth) хаана.
+	var my_kind := _kind(me)
+	var other_kind := _kind(other)
+	if my_kind == &"projectile" and other_kind == &"field":
+		# шид талбайг зөвхөн тарааж (салхи+гал), цахилгаанжуулж (цахилгаан+ус) болно
+		if result != &"spread" and result != &"conduct":
+			return
+	elif my_kind == &"field" and other_kind == &"projectile":
+		# галын талбай зөвхөн усан шидэнд унтарна
+		if not (result == &"die" and other_element == &"water"):
+			return
 	if result == &"die":
 		if me.has_method("extinguish"):
 			me.extinguish()
@@ -54,3 +68,9 @@ static func _apply(me: Node, other: Node) -> void:
 	elif result == &"conduct":
 		if other.has_method("electrify"):
 			other.electrify()
+
+
+static func _kind(node: Node) -> StringName:
+	if "kind" in node:
+		return node.get("kind")
+	return &"projectile"

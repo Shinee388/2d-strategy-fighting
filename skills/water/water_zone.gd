@@ -18,6 +18,7 @@ const BASE_RADIUS: float = 32.0   # scene дэх CollisionShape2D-ийн рад�
 @export var shock_cooldown: float = 1.0   # нэг хүнд дахин дахин shock өгөхгүй байх
 
 var caster: Node2D
+var kind: StringName = &"field"   # талбайн үлдэгдэл: шидийг хаахгүй
 
 var _age: float = 0.0
 var _tick_left: float = 0.0
@@ -77,10 +78,15 @@ func _on_area_entered(area: Area2D) -> void:
 		Elements.react(self, area)
 
 
-# Нэг л замаар дахин үүсэхээс сэргийлж, байгаа ус дээр хугацааг нь сунгана
+# Байгаа ус дээр дахин цацвал хугацаа нь сунгагдаж, ус цугларч томорно
 func refresh(new_duration: float) -> void:
 	_age = 0.0
 	duration = new_duration
+
+
+func grow(amount: float, max_radius: float) -> void:
+	radius = minf(radius + amount, max_radius)
+	create_tween().tween_property(self, "scale", Vector2.ONE * radius / BASE_RADIUS, 0.2)
 
 
 # --- Elements.react() болон Lightning дуудах method ---
