@@ -484,13 +484,9 @@ func _physics_process(delta: float) -> void:
 	else:
 		if move_input != Vector2.ZERO:
 			last_direction = move_input.normalized()
-			_move_velocity = _move_velocity.move_toward(move_input * speed, acceleration * delta)
-		else:
-			_move_velocity = _move_velocity.move_toward(Vector2.ZERO, friction * delta)
-
-		if state == State.IDLE:
-			_play_anim(&"run" if move_input != Vector2.ZERO else &"idle")
-
+			_move_velocity = move_input * speed
+		else :
+			_move_velocity = Vector2.ZERO
 	velocity = _move_velocity + _knock
 	move_and_slide()
 

@@ -4,10 +4,8 @@
 [ext_resource type="Script" uid="uid://dyldinvn2jwkp" path="res://arena/arena.gd" id="1_dk78b"]
 [ext_resource type="Script" uid="uid://bvruweua5iyss" path="res://arena/arena_hud.gd" id="3_gnra2"]
 
-[sub_resource type="RectangleShape2D" id="RectangleShape2D_mti6b"]
-
-[sub_resource type="BoxMesh" id="BoxMesh_4kxuq"]
-size = Vector3(20, 20, 20)
+[sub_resource type="BoxMesh" id="BoxMesh_mm1bc"]
+size = Vector3(2000, 500, 1)
 
 [sub_resource type="FontVariation" id="FontVariation_r8qnq"]
 
@@ -32,23 +30,14 @@ script = ExtResource("1_dk78b")
 
 [node name="map" type="Node2D" parent="." unique_id=1626747692]
 
-[node name="StaticBody2D2" type="StaticBody2D" parent="map" unique_id=378226610]
-position = Vector2(1317, 523)
+[node name="Area2D" type="Area2D" parent="map" unique_id=778118748]
+position = Vector2(929, 326)
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="map/StaticBody2D2" unique_id=1865518776]
-shape = SubResource("RectangleShape2D_mti6b")
-
-[node name="MeshInstance2D" type="MeshInstance2D" parent="map/StaticBody2D2" unique_id=441748011]
-mesh = SubResource("BoxMesh_4kxuq")
-
-[node name="StaticBody2D" type="StaticBody2D" parent="map" unique_id=1103689802]
-position = Vector2(1185, 263)
-
-[node name="CollisionShape2D" type="CollisionShape2D" parent="map/StaticBody2D" unique_id=159499507]
-shape = SubResource("RectangleShape2D_mti6b")
-
-[node name="MeshInstance2D" type="MeshInstance2D" parent="map/StaticBody2D" unique_id=2034637029]
-mesh = SubResource("BoxMesh_4kxuq")
+[node name="MeshInstance2D2" type="MeshInstance2D" parent="map/Area2D" unique_id=541443843]
+modulate = Color(0.13725491, 0.5372549, 0.15686275, 1)
+position = Vector2(34.999996, 110.49998)
+scale = Vector2(0.929, 1.17)
+mesh = SubResource("BoxMesh_mm1bc")
 
 [node name="players" type="Node2D" parent="." unique_id=1987761873]
 
