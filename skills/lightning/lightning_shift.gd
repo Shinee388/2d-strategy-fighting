@@ -1,127 +1,68 @@
 extends BaseSkill
-# Lightning Shift: dash bish, shuud teleport. Zamd uldegdel, damage uldeekhgui.
-# Khana, tosgon, biet davj gardag. Zuvkhun buukh gazar chuluutei baikh yostoi.
+# Lightning Shift: dash биш, агшин зуур эцсийн байрлалд шилжинэ.
+# Чиглэл: use()-д ирсэн заасан (aim) чиглэл.
+# Ханан дотуур өнгөрнө, харин буух цэг нь чөлөөтэй байх ёстой:
+#   - arena дотор, ханан дотор биш, өөр тоглогчтой давхцахгүй, бүтэн collision shape багтана.
+# Хүрэх цэг тохирохгүй бол замын дагуу ухарч хамгийн ойрын чөлөөтэй цэгийг олно.
+# Олдохгүй бол can_use() false буцаана: Fighter mana хасахгүй, cooldown эхлэхгүй.
+# Усан талбай дээр буувал өөрөө цахилгаанд цохиулж damage + түр саажилт авна.
+# Замдаа үлдэгдэл, hitbox үлдээхгүй.
 
-@export var teleport_distance: float = 320.0
-@export var min_distance: float = 60.0      # ene khurtel khoishluulj uzeed ch bolokhgui bol tsutsalna
-@export var search_step: float = 16.0       # buukh gazar olokhgui bol zaigaa buuruulakh alkham
-@export var body_margin: float = 6.0
-@export var limit_to_viewport: bool = true  # arena (dalgtsiin) dotor baikh
-@export var viewport_margin: float = 24.0
-@export var water_shock_time: float = 1.2   # usan deer buukhad ooriiguu shock
-@export var flash_time: float = 0.25
+@export var teleport_distance: float = 220.0
+@export var min_distance: float = 60.0      # үүнээс богино шилжилтийг зөвшөөрөхгүй
+@export var search_step: float = 8.0
+@export var arena_margin: float = 24.0      # arena-ийн захаас хэр хол буух
+
+@export_group("Water")
+@export var water_damage: float = 12.0
+@export var water_shock_time: float = 1.2
 
 
 func _init() -> void:
-	cooldown = 4.0
-	mana_spend = 20.0
+	cooldown = 3.0
+	mana_spend = 15.0
 	element = &"lightning"
 
 
 func _ready() -> void:
-	go_dormant()
+	go_dormant()   # хөдөлгөөний skill: slot-д суугаад зөвхөн use() дуудагдана
+
+
+# Fighter cast хийхээс өмнө асууна: буух цэг олдохгүй бол skill хийгдэхгүй
+func can_use(dir: Vector2) -> bool:
+	return _find_target(dir) != null
 
 
 func use(dir: Vector2) -> void:
-	dir = dir.normalized()
-	var fighter := caster as Fighter
-	var start := caster.global_position
-
-	var target: Variant = _find_landing(start, dir)
+	var target: Variant = _find_target(dir)
 	if target == null:
-		fighter.restore_mana(mana_spend)   # teleport tsutslagdav: mana butsaana
 		return
+	dir = dir.normalized()
 
-	var landing: Vector2 = target
-	_flash(start)
-	fighter.teleport_to(landing)
-	_flash(landing)
+	var from: Vector2 = caster.global_position
+	var to: Vector2 = target
 
-	# Usan deer buusan bol self shock + tur saajilt
-	if _water_at(landing):
-		fighter.apply_status(&"shock", water_shock_time)
+	burst(from, dir, 36.0, 0.25, Color(0.85, 0.92, 1.0, 0.95), &"ActiveSkills")   # StartEffect
+	caster.teleport_to(to)
+	burst(to, dir, 44.0, 0.3, Color(0.85, 0.92, 1.0, 0.95), &"ActiveSkills")      # EndEffect
+
+	if Elements.in_water(get_tree(), to):
+		# Self shock: damage + түр саажилт
+		caster.take_hit(water_damage, &"lightning", caster, 0.0, {&"shock": water_shock_time})
 
 
-# Zorisun tsegees ekhlen, khoishoo khamgiin oirkhon ayulgui gazriig khaina
-func _find_landing(start: Vector2, dir: Vector2) -> Variant:
-	var dist := teleport_distance
-	while dist >= min_distance:
-		var pos := start + dir * dist
-		if _is_valid(pos):
+# Хамгийн алс зайгаас эхлээд ухарч, анхны зөвшөөрөгдсөн цэгийг олно. Олдохгүй бол null.
+func _find_target(dir: Vector2) -> Variant:
+	dir = dir.normalized()
+	if dir == Vector2.ZERO:
+		return null
+
+	var start: Vector2 = caster.global_position
+	var bounds := arena_bounds().grow(-arena_margin)
+	var distance := teleport_distance
+	while distance >= min_distance:
+		var pos := start + dir * distance
+		if bounds.has_point(pos) and is_free(pos):
 			return pos
-		dist -= search_step
+		distance -= search_step
 	return null
-
-
-func _is_valid(pos: Vector2) -> bool:
-	if limit_to_viewport and not get_viewport_rect().grow(-viewport_margin).has_point(pos):
-		return false
-	return _bodies_at(pos, 1 | (1 << (Elements.LAYER_WALL - 1))).is_empty()
-
-
-# Fighter-iin buten collision shape tukhain tsegt bagtakh esekh (khana, biet, 2 dakh toglogch)
-func _bodies_at(pos: Vector2, mask: int) -> Array:
-	var circle := CircleShape2D.new()
-	var body_shape := caster.get_node("CollisionShape2D").shape as CircleShape2D
-	circle.radius = body_shape.radius * caster.scale.x + body_margin
-
-	var query := PhysicsShapeQueryParameters2D.new()
-	query.shape = circle
-	query.transform = Transform2D(0.0, pos)
-	query.collision_mask = mask
-	query.collide_with_bodies = true
-	query.collide_with_areas = false
-	query.exclude = [(caster as CollisionObject2D).get_rid()]
-
-	var found: Array = []
-	for hit in get_world_2d().direct_space_state.intersect_shape(query, 8):
-		found.append(hit["collider"])
-	return found
-
-
-func _water_at(pos: Vector2) -> bool:
-	var query := PhysicsPointQueryParameters2D.new()
-	query.position = pos
-	query.collide_with_bodies = false
-	query.collide_with_areas = true
-	for hit in get_world_2d().direct_space_state.intersect_point(query, 8):
-		var c: Object = hit["collider"]
-		if "element" in c and c.get("element") == &"water":
-			return true
-	return false
-
-
-# Ekhlel, tugsgul deer gaigaa flash + tsakhilgaan
-func _flash(pos: Vector2) -> void:
-	var root := Node2D.new()
-	root.z_index = 10
-	root.add_to_group("projectiles")
-	container(&"ArenaEffects").add_child(root)
-	root.global_position = pos
-
-	var points := PackedVector2Array()
-	for i in 12:
-		var r := 1.0 if i % 2 == 0 else 0.4
-		points.append(Vector2.from_angle(TAU * float(i) / 12.0) * r)
-	var star := Polygon2D.new()
-	star.polygon = points
-	star.color = Color(0.8, 0.92, 1.0, 0.95)
-	star.scale = Vector2.ONE * 12.0
-	root.add_child(star)
-
-	for i in 5:
-		var a := randf() * TAU
-		var spark := Line2D.new()
-		spark.width = 2.5
-		spark.default_color = Color(0.7, 0.88, 1.0)
-		spark.points = PackedVector2Array([
-			Vector2.ZERO,
-			Vector2.from_angle(a) * 18.0 + Vector2(randf_range(-5.0, 5.0), randf_range(-5.0, 5.0)),
-			Vector2.from_angle(a + randf_range(-0.4, 0.4)) * 40.0,
-		])
-		root.add_child(spark)
-
-	var tween := root.create_tween().set_parallel(true)
-	tween.tween_property(star, "scale", Vector2.ONE * 30.0, flash_time).set_ease(Tween.EASE_OUT)
-	tween.tween_property(root, "modulate:a", 0.0, flash_time)
-	tween.chain().tween_callback(root.queue_free)

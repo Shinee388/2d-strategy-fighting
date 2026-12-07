@@ -1,6 +1,6 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://y07hbe42pmrt"]
 
-[ext_resource type="Script" path="res://skills/lightning/lightning_shift.gd" id="1_shift"]
+[ext_resource type="Script" uid="uid://c55s0atli4l4a" path="res://skills/lightning/lightning_shift.gd" id="1_shift"]
 
-[node name="LightningShift" type="Area2D"]
+[node name="LightningShift" type="Area2D" unique_id=503625384]
 script = ExtResource("1_shift")

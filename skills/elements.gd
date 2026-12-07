@@ -74,3 +74,11 @@ static func _kind(node: Node) -> StringName:
 	if "kind" in node:
 		return node.get("kind")
 	return &"projectile"
+
+
+# Тухайн цэг усан талбай дотор байгаа эсэх
+static func in_water(tree: SceneTree, pos: Vector2) -> bool:
+	for zone in tree.get_nodes_in_group("water_zones"):
+		if zone.global_position.distance_to(pos) < zone.radius:
+			return true
+	return false

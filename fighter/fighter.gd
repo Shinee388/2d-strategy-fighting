@@ -168,7 +168,8 @@ func try_cast(slot_name: String) -> void:
 			return
 		elif running.interruptible:
 			# Өөр шид орж ирвэл таслана. Шинэ шид хийгдэх боломжгүй бол таслахгүй.
-			if cooldown_left(slot_name) > 0.0 or mana < skill.mana_spend:
+			if cooldown_left(slot_name) > 0.0 or mana < skill.mana_spend \
+					or not skill.can_use(aim_direction()):
 				return
 			_end_current_skill()
 		else:
@@ -176,6 +177,9 @@ func try_cast(slot_name: String) -> void:
 			return
 
 	if cooldown_left(slot_name) > 0.0:
+		return
+	var direction := aim_direction()
+	if not skill.can_use(direction):   # skill-ийн өөрийн нөхцөл: хийгдэхгүй бол mana хасагдахгүй
 		return
 	if not spend_mana(skill.mana_spend):
 		not_enough_mana.emit(slot_name)
@@ -186,7 +190,6 @@ func try_cast(slot_name: String) -> void:
 	var anim: StringName = skill.anim_name
 	_play_anim(anim if anim != &"" else StringName("cast_" + slot_name))
 
-	var direction := aim_direction()
 	skill.holding = true
 	skill.use(direction)   # skill өөрийн кодоо өөрөө ажиллуулна
 

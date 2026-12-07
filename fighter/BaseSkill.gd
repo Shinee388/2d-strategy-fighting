@@ -36,6 +36,12 @@ func use(_direction: Vector2) -> void:
 	pass
 
 
+# Fighter cast хийхээс өмнө (mana хасахаас өмнө) асууна. false бол skill хийгдэхгүй,
+# mana хасагдахгүй, cooldown эхлэхгүй (жишээ нь Lightning Shift-д очих газар олдоогүй үед).
+func can_use(_direction: Vector2) -> bool:
+	return true
+
+
 # Товч барьж байх хугацаанд кадр бүр (busy + holding үед л). Channel, charge skill-д.
 func hold(_delta: float) -> void:
 	pass
@@ -89,10 +95,7 @@ func spawn_effect(scene: PackedScene, pos: Vector2, props: Dictionary = {},
 # Arena доторх ActiveSkills / ArenaEffects container. Байхгүй бол үүсгэнэ.
 # ArenaEffects нь тоглогчдын доор зурагдана (газар дээрх эффект).
 func container(container_name: StringName) -> Node:
-	var arena: Node = get_tree().get_first_node_in_group("arena")
-	if arena == null:
-		arena = caster.get_parent().get_parent()   # Fighter -> players -> Arena
-
+	var arena := _arena()
 	var node := arena.get_node_or_null(String(container_name))
 	if node == null:
 		node = Node2D.new()
@@ -102,6 +105,75 @@ func container(container_name: StringName) -> Node:
 		if container_name == &"ArenaEffects" and players:
 			arena.move_child(node, players.get_index())
 	return node
+
+
+func _arena() -> Node:
+	var arena: Node = get_tree().get_first_node_in_group("arena")
+	if arena == null:
+		arena = caster.get_parent().get_parent()   # Fighter -> players -> Arena
+	return arena
+
+
+# Тоглох талбайн хүрээ. Arena-д `arena_rect` export байвал түүнийг, үгүй бол mana spawn
+# талбайг томсгон ашиглана. (arena.gd-д `arena_rect` нэмж, "arena" group-д оруулахыг зөвлөнө.)
+func arena_bounds() -> Rect2:
+	var arena := _arena()
+	if arena and "arena_rect" in arena:
+		return arena.get("arena_rect")
+	if arena and "mana_spawn_area" in arena:
+		return (arena.get("mana_spawn_area") as Rect2).grow(60.0)
+	return Rect2(-100000.0, -100000.0, 200000.0, 200000.0)
+
+
+# Caster-ийн бүтэн collision shape (+margin) тухайн цэгт mask-тай биетүүдтэй давхцаж буй жагсаалт
+func bodies_at(pos: Vector2, mask: int, margin: float = 6.0) -> Array:
+	var circle := CircleShape2D.new()
+	var body_shape := caster.get_node("CollisionShape2D").shape as CircleShape2D
+	circle.radius = body_shape.radius * caster.scale.x + margin
+
+	var query := PhysicsShapeQueryParameters2D.new()
+	query.shape = circle
+	query.transform = Transform2D(0.0, pos)
+	query.collision_mask = mask
+	query.collide_with_bodies = true
+	query.collide_with_areas = false
+	query.exclude = [(caster as CollisionObject2D).get_rid()]
+
+	var found: Array = []
+	for hit in get_world_2d().direct_space_state.intersect_shape(query, 8):
+		found.append(hit["collider"])
+	return found
+
+
+# Caster тухайн цэгт багтах эсэх (boundary, хана, өөр тоглогчтой давхцахгүй)
+func is_free(pos: Vector2, margin: float = 6.0) -> bool:
+	return bodies_at(pos, 1 | (1 << (Elements.LAYER_WALL - 1)), margin).is_empty()
+
+
+# Од хэлбэртэй цацрал: томорч, бүдгэрч, устна (Polygon2D + Tween)
+func burst(pos: Vector2, dir: Vector2, size: float, time: float,
+		color: Color = Color(1.0, 0.55, 0.1, 0.9),
+		container_name: StringName = &"ArenaEffects") -> void:
+	var points := PackedVector2Array()
+	var spikes := 8
+	for i in spikes * 2:
+		var r := 1.0 if i % 2 == 0 else 0.55
+		var a := PI * float(i) / spikes
+		points.append(Vector2(cos(a), sin(a)) * r)
+
+	var poly := Polygon2D.new()
+	poly.polygon = points
+	poly.color = color
+	poly.rotation = dir.angle()
+	poly.scale = Vector2.ONE * size * 0.3
+	container(container_name).add_child(poly)
+	poly.global_position = pos
+
+	var tween := poly.create_tween()
+	tween.set_parallel(true)
+	tween.tween_property(poly, "scale", Vector2.ONE * size, time).set_ease(Tween.EASE_OUT)
+	tween.tween_property(poly, "modulate:a", 0.0, time)
+	tween.chain().tween_callback(poly.queue_free)
 
 
 # Skill устахад timer нь хамт устдаг

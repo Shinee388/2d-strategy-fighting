@@ -30,13 +30,13 @@ const ALL_SLOTS := [
 # Path нь бодит PackedScene файл байх ёстой.
 const CATALOG := [
 	{
-		"name": "Lightning Shift", "element": "Lightning" , "type": "mobility",
-		"path": "res://skills/lightning/lightning_shift.tscn"
-	},
+		"name": "Lightning Bolt", "element": "Lightning", "type": "skill",
+ 		"path": "res://skills/lightning/lightning_bolt.tscn"
+		},
 	{
-		"name": "Lightning Bolt" , "element": "Lightning" , "type": "skill",
-		"path": "res://skills/lightning/lightning_bolt.tscn"
-	},
+		"name": "Lightning Shift", "element": "Lightning", "type": "mobility",
+ 		"path": "res://skills/lightning/lightning_shift.tscn"
+		},
 	{
 		"name": "Water Cannon", "element": "Water", "type": "skill",
 		"path": "res://skills/water/water_cannon.tscn"

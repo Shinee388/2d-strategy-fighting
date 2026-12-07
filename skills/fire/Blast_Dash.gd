@@ -10,7 +10,7 @@ const WALL_MARGIN: float = 6.0
 @export var jump_duration: float = 0.45
 @export var max_jump_height: float = 40.0    # харагдах өндөр (px), ханыг давах өндөр
 @export var zone_radius: float = 30.0        # эхэлсэн газарт үлдэх галын хэмжээ
-@export var zone_duration: float = 28.0
+@export var zone_duration: float = 3.5
 @export var burst_size: float = 42.0         # ар талын тэсрэлтийн хэмжээ
 
 var _walls_ignored: bool = false
@@ -39,7 +39,7 @@ func use(dir: Vector2) -> void:
 		"duration": zone_duration,
 		"caster": caster,
 	})
-	_burst(start - dir * 14.0, dir, burst_size, 0.3)
+	burst(start - dir * 14.0, dir, burst_size, 0.3)
 
 	var t := 0.0
 	while busy and t < jump_duration:
@@ -54,7 +54,7 @@ func use(dir: Vector2) -> void:
 
 	var end_pos: Vector2 = caster.global_position
 	_land()
-	_burst(end_pos, dir, burst_size * 0.6, 0.25)
+	burst(end_pos, dir, burst_size * 0.6, 0.25)
 	busy = false
 
 
@@ -62,8 +62,8 @@ func use(dir: Vector2) -> void:
 #  - өндөр нь ханын wall_height-аас их, мөн
 #  - цаад талд (буух цэг) чөлөөтэй бол давна (хана биетийг түр хаахгүй).
 func _clear_of_walls(dir: Vector2, height: float, landing: Vector2) -> bool:
-	var walls := _bodies_at(caster.global_position, _wall_mask())
-	walls.append_array(_bodies_at(caster.global_position + dir * LOOKAHEAD, _wall_mask()))
+	var walls := bodies_at(caster.global_position, _wall_mask())
+	walls.append_array(bodies_at(caster.global_position + dir * LOOKAHEAD, _wall_mask()))
 
 	if walls.is_empty():
 		_set_walls_ignored(false)
@@ -75,7 +75,7 @@ func _clear_of_walls(dir: Vector2, height: float, landing: Vector2) -> bool:
 			_set_walls_ignored(false)
 			return false
 
-	if not _is_free(landing):
+	if not is_free(landing):
 		_set_walls_ignored(false)
 		return false
 
@@ -108,58 +108,7 @@ func reset_state() -> void:
 	super.reset_state()
 
 
-# ---------------- Physics query ----------------
+# ---------------- Ханын mask ----------------
 
 func _wall_mask() -> int:
 	return 1 << (Elements.LAYER_WALL - 1)
-
-
-# Fighter-ийн бүтэн collision shape тухайн цэгт багтах эсэх (хана, boundary, өөр биет)
-func _is_free(pos: Vector2) -> bool:
-	return _bodies_at(pos, 1 | _wall_mask()).is_empty()
-
-
-func _bodies_at(pos: Vector2, mask: int) -> Array:
-	var circle := CircleShape2D.new()
-	var body_shape := caster.get_node("CollisionShape2D").shape as CircleShape2D
-	circle.radius = body_shape.radius * caster.scale.x + WALL_MARGIN
-
-	var query := PhysicsShapeQueryParameters2D.new()
-	query.shape = circle
-	query.transform = Transform2D(0.0, pos)
-	query.collision_mask = mask
-	query.collide_with_bodies = true
-	query.collide_with_areas = false
-	query.exclude = [(caster as CollisionObject2D).get_rid()]
-
-	var found: Array = []
-	for hit in get_world_2d().direct_space_state.intersect_shape(query, 8):
-		found.append(hit["collider"])
-	return found
-
-
-# ---------------- Дүрслэл (Polygon2D + Tween) ----------------
-
-# Од хэлбэртэй дөл цацрал: томорч, бүдгэрч, устна
-func _burst(pos: Vector2, dir: Vector2, size: float, time: float) -> void:
-	var points := PackedVector2Array()
-	var spikes := 8
-	for i in spikes * 2:
-		var r := 1.0 if i % 2 == 0 else 0.55
-		var a := PI * float(i) / spikes
-		points.append(Vector2(cos(a), sin(a)) * r)
-
-	var poly := Polygon2D.new()
-	poly.polygon = points
-	poly.color = Color(1.0, 0.55, 0.1, 0.9)
-	poly.rotation = dir.angle()
-	poly.scale = Vector2.ONE * size * 0.3
-	container(&"ArenaEffects").add_child(poly)
-	poly.global_position = pos
-
-	var tween := poly.create_tween()
-	tween.set_parallel(true)
-	tween.tween_property(poly, "scale", Vector2.ONE * size, time) \
-		.set_ease(Tween.EASE_OUT)
-	tween.tween_property(poly, "modulate:a", 0.0, time)
-	tween.chain().tween_callback(poly.queue_free)
