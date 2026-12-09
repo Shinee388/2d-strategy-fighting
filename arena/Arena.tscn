@@ -4,8 +4,7 @@
 [ext_resource type="Script" uid="uid://dyldinvn2jwkp" path="res://arena/arena.gd" id="1_dk78b"]
 [ext_resource type="Script" uid="uid://bvruweua5iyss" path="res://arena/arena_hud.gd" id="3_gnra2"]
 
-[sub_resource type="BoxMesh" id="BoxMesh_mm1bc"]
-size = Vector3(2000, 500, 1)
+[sub_resource type="ConcavePolygonShape2D" id="ConcavePolygonShape2D_62yky"]
 
 [sub_resource type="FontVariation" id="FontVariation_r8qnq"]
 
@@ -33,11 +32,10 @@ script = ExtResource("1_dk78b")
 [node name="Area2D" type="Area2D" parent="map" unique_id=778118748]
 position = Vector2(929, 326)
 
-[node name="MeshInstance2D2" type="MeshInstance2D" parent="map/Area2D" unique_id=541443843]
-modulate = Color(0.13725491, 0.5372549, 0.15686275, 1)
-position = Vector2(34.999996, 110.49998)
+[node name="CollisionShape2D" type="CollisionShape2D" parent="map/Area2D" unique_id=667597969]
+position = Vector2(-0.9999962, -8)
 scale = Vector2(0.929, 1.17)
-mesh = SubResource("BoxMesh_mm1bc")
+shape = SubResource("ConcavePolygonShape2D_62yky")
 
 [node name="players" type="Node2D" parent="." unique_id=1987761873]
 
