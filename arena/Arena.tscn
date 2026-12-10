@@ -4,8 +4,6 @@
 [ext_resource type="Script" uid="uid://dyldinvn2jwkp" path="res://arena/arena.gd" id="1_dk78b"]
 [ext_resource type="Script" uid="uid://bvruweua5iyss" path="res://arena/arena_hud.gd" id="3_gnra2"]
 
-[sub_resource type="ConcavePolygonShape2D" id="ConcavePolygonShape2D_62yky"]
-
 [sub_resource type="FontVariation" id="FontVariation_r8qnq"]
 
 [sub_resource type="LabelSettings" id="LabelSettings_62yky"]
@@ -29,22 +27,32 @@ script = ExtResource("1_dk78b")
 
 [node name="map" type="Node2D" parent="." unique_id=1626747692]
 
-[node name="Area2D" type="Area2D" parent="map" unique_id=778118748]
-position = Vector2(929, 326)
+[node name="Polygon2D" type="Polygon2D" parent="map" unique_id=1832419351]
+position = Vector2(39, -41)
+color = Color(0.16078432, 0.18431373, 0.21176471, 1)
+polygon = PackedVector2Array(244, 209, 1551, 203, 1766, 292, 1769, 626, 1597, 734, 225, 739, 59, 623, 62, 311)
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="map/Area2D" unique_id=667597969]
-position = Vector2(-0.9999962, -8)
-scale = Vector2(0.929, 1.17)
-shape = SubResource("ConcavePolygonShape2D_62yky")
+[node name="StaticBody2D" type="StaticBody2D" parent="map" unique_id=2091657489]
+collision_layer = 255
+collision_mask = 255
+
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="map/StaticBody2D" unique_id=479464814]
+polygon = PackedVector2Array(1596, 164, 1799, 242, 1812, 579, 1636, 701, 260, 701, 99, 579, 94, 270, 270, 172, 1569, 114, 278, 117, 44, 245, 29, 579, 238, 752, 1648, 752, 1864, 603, 1839, 230, 1618, 114, 263, 177)
+
+[node name="Node2D" type="Node2D" parent="map" unique_id=2067369168]
+
+[node name="Line2D" type="Line2D" parent="map" unique_id=663757262]
+points = PackedVector2Array(282, 167, 1592, 165, 1806, 254, 1803, 583, 1641, 694, 265, 694, 94, 584, 101, 271, 281, 167)
+default_color = Color(0.3267878, 0.37053093, 0.41977736, 1)
 
 [node name="players" type="Node2D" parent="." unique_id=1987761873]
 
 [node name="player1" parent="players" unique_id=2003875385 instance=ExtResource("1_80nbo")]
-position = Vector2(448, 411)
+position = Vector2(310, 411)
 friction = 2000.0
 
 [node name="player2" parent="players" unique_id=509796341 instance=ExtResource("1_80nbo")]
-position = Vector2(1537, 374)
+position = Vector2(1683, 407)
 player_id = 2
 friction = 2000.0
 
