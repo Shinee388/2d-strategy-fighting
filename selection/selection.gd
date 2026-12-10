@@ -5,7 +5,7 @@ extends Control
 # Энд тоглогчдын хувийн loadout болон ready төлөв удирдагдана, хүчинтэй эсэхийг шалгана.
 
 signal finished(result: Dictionary)
-signal back_to_menu   # game.gd холбодог (Esc-ийг Game өөрөө боловсруулдаг)
+signal back_to_menu   
 
 var player_count: int = 2
 var swap_mode: bool = false

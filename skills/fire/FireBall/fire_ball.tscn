@@ -2,6 +2,8 @@
 
 [ext_resource type="Script" uid="uid://crriqatl7qdtw" path="res://skills/fire/FireBall/fireBall.gd" id="1_2ppna"]
 
+[sub_resource type="CircleShape2D" id="CircleShape2D_4kxuq"]
+
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_j412c"]
 albedo_color = Color(1, 0.27450982, 0.22745098, 1)
 
@@ -13,7 +15,7 @@ mesh = SubResource("SphereMesh_5l66u")
 image_size = Vector2(20, 20)
 
 [sub_resource type="Gradient" id="Gradient_j412c"]
-offsets = PackedFloat32Array(0.3051181, 0.88779527)
+offsets = PackedFloat32Array(0.3525641, 1)
 colors = PackedColorArray(1, 1, 1, 1, 0, 0, 0, 1)
 
 [sub_resource type="GradientTexture1D" id="GradientTexture1D_5l66u"]
@@ -23,40 +25,63 @@ gradient = SubResource("Gradient_j412c")
 emission_shape_scale = Vector3(0.5, 0.5, 0.5)
 emission_shape = 1
 emission_sphere_radius = 34.94
-angle_min = -235.7
+angle_min = -290.4
 angle_max = -81.59999
-gravity = Vector3(0, 100, 0)
+direction = Vector3(-1, 0, 0)
+spread = 22.826
+initial_velocity_min = 94.93
+initial_velocity_max = 272.15
+gravity = Vector3(0, 0, 0)
 scale_over_velocity_max = 96.09
-color = Color(0.71583235, 0.24446002, 0.0798086, 1)
+color = Color(0.84705883, 0.3764706, 0.09019608, 1)
 color_ramp = SubResource("GradientTexture1D_5l66u")
 
-[sub_resource type="CircleShape2D" id="CircleShape2D_4kxuq"]
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_mti6b"]
+albedo_color = Color(1, 0.30980393, 0.1254902, 1)
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_pcmpw"]
-albedo_color = Color(1, 0.44313726, 0.20392157, 1)
-
-[sub_resource type="SphereMesh" id="SphereMesh_i51s7"]
-material = SubResource("StandardMaterial3D_pcmpw")
+[sub_resource type="SphereMesh" id="SphereMesh_4kxuq"]
+material = SubResource("StandardMaterial3D_mti6b")
 radius = 10.0
 height = 20.0
 
 [sub_resource type="CanvasTexture" id="CanvasTexture_i51s7"]
 
+[sub_resource type="SphereMesh" id="SphereMesh_mti6b"]
+radius = 8.0
+height = 16.0
+
+[sub_resource type="SphereMesh" id="SphereMesh_mm1bc"]
+radius = 6.0
+height = 12.0
+
 [node name="FireBall" type="Area2D" unique_id=1381779636]
 script = ExtResource("1_2ppna")
 
-[node name="GPUParticles2D" type="GPUParticles2D" parent="." unique_id=1559641727]
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1231322889]
+shape = SubResource("CircleShape2D_4kxuq")
+
+[node name="visual" type="Node2D" parent="." unique_id=1943787408]
+
+[node name="GPUParticles2D" type="GPUParticles2D" parent="visual" unique_id=1559641727]
 scale = Vector2(0.95999986, 1)
 amount = 18
 amount_ratio = 0.856
 texture = SubResource("MeshTexture_mm1bc")
 lifetime = 0.11
+local_coords = true
 process_material = SubResource("ParticleProcessMaterial_5l66u")
 
-[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1231322889]
-shape = SubResource("CircleShape2D_4kxuq")
-
-[node name="MeshInstance2D" type="MeshInstance2D" parent="." unique_id=491441100]
-modulate = Color(0.90588236, 0.36862746, 0, 1)
-mesh = SubResource("SphereMesh_i51s7")
+[node name="MeshInstance2D" type="MeshInstance2D" parent="visual" unique_id=491441100]
+modulate = Color(0.90588236, 0.3529412, 0, 1)
+mesh = SubResource("SphereMesh_4kxuq")
 texture = SubResource("CanvasTexture_i51s7")
+
+[node name="MeshInstance2D2" type="MeshInstance2D" parent="visual" unique_id=129127080]
+modulate = Color(1, 0.63529414, 0.14901961, 1)
+position = Vector2(1, 0)
+mesh = SubResource("SphereMesh_mti6b")
+
+[node name="MeshInstance2D3" type="MeshInstance2D" parent="visual" unique_id=1795610714]
+modulate = Color(1, 1, 0.7647059, 1)
+position = Vector2(2, 0)
+mesh = SubResource("SphereMesh_mm1bc")

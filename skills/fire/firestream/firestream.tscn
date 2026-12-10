@@ -2,27 +2,56 @@
 
 [ext_resource type="Script" uid="uid://2hvfiopuynu6" path="res://skills/fire/firestream/firestream.gd" id="1_gpf5t"]
 
-[sub_resource type="PrismMesh" id="PrismMesh_mti6b"]
-size = Vector3(40, 40, 1)
+[sub_resource type="SphereMesh" id="SphereMesh_mti6b"]
 
-[sub_resource type="SphereMesh" id="SphereMesh_4kxuq"]
-radius = 20.0
-height = 43.0
+[sub_resource type="MeshTexture" id="MeshTexture_4kxuq"]
+mesh = SubResource("SphereMesh_mti6b")
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_62yky"]
+particle_flag_disable_z = true
+emission_shape = 3
+emission_box_extents = Vector3(25, 3, 1)
+spread = 15.0
+initial_velocity_min = 354.44
+initial_velocity_max = 1000.0
 
 [node name="firestream" type="Area2D" unique_id=652854986]
 scale = Vector2(1.9999989, 2.1903987)
 script = ExtResource("1_gpf5t")
 
-[node name="MeshInstance2D" type="MeshInstance2D" parent="." unique_id=2123582646]
-modulate = Color(1, 0.11764706, 0.09803922, 1)
-position = Vector2(20, 0)
-rotation = 1.5701011
-mesh = SubResource("PrismMesh_mti6b")
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="." unique_id=1783304984]
+polygon = PackedVector2Array(2.5000014, -5.021917, 54.500034, -17.34844, 71.500046, 0.4565379, 54.500034, 17.804977, 2.5000014, 3.6523032, 4.500003, -0.4565379)
 
-[node name="MeshInstance2D2" type="MeshInstance2D" parent="." unique_id=1404227289]
-modulate = Color(1, 0.11764706, 0.09803922, 1)
-position = Vector2(46.9, 0)
-mesh = SubResource("SphereMesh_4kxuq")
+[node name="visual" type="Node2D" parent="." unique_id=361786361]
 
-[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="." unique_id=545570267]
-polygon = PackedVector2Array(0, 0, 42, -21, 48, -22, 55, -20, 60, -16, 65, -9, 67, -2, 67, 1, 66, 6, 65, 10, 61, 15, 58, 18, 55, 20, 51, 21, 48, 22, 42, 21)
+[node name="GPUParticles2D" type="GPUParticles2D" parent="visual" unique_id=226035740]
+position = Vector2(28.500017, -13.2396)
+rotation = -0.24529976
+amount = 60
+texture = SubResource("MeshTexture_4kxuq")
+lifetime = 0.31
+local_coords = true
+process_material = SubResource("ParticleProcessMaterial_62yky")
+
+[node name="GPUParticles2D2" type="GPUParticles2D" parent="visual" unique_id=737666754]
+position = Vector2(28.500015, 15.065748)
+rotation = 0.25478095
+amount = 60
+texture = SubResource("MeshTexture_4kxuq")
+lifetime = 0.31
+local_coords = true
+process_material = SubResource("ParticleProcessMaterial_62yky")
+
+[node name="Polygon2D" type="Polygon2D" parent="visual" unique_id=1236077158]
+color = Color(1, 0.105882354, 0.05882353, 1)
+polygon = PackedVector2Array(3.000002, -5.021917, 4.500003, -0.4565379, 2.5000014, 3.6523032, 55.000034, 17.804977, 71.500046, 0.4565379, 54.500034, -17.34844)
+
+[node name="Polygon2D2" type="Polygon2D" parent="visual" unique_id=1932774005]
+color = Color(1, 0.48235294, 0.078431375, 1)
+polygon = PackedVector2Array(5.000003, -4.565379, 53.50003, -13.239599, 66.00004, 0, 54.500034, 14.609213, 4.500003, 3.1957653, 7.0000043, -0.4565379)
+
+[node name="Polygon2D3" type="Polygon2D" parent="visual" unique_id=1635021696]
+color = Color(1, 0.81960785, 0.105882354, 1)
+polygon = PackedVector2Array(7.5000043, -2.7392273, 53.00003, -9.130758, 62.00004, -0.4565379, 54.00003, 10.500372, 7.5000043, 2.2826896, 9.000006, -0.4565379)
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=1400991173]
