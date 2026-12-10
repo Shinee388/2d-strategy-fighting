@@ -14,7 +14,8 @@ func _ready() -> void:
 	fire_visuals.self_modulate = Color(1, 1, 1, 0.40)
 	water_visuals.self_modulate = Color(1, 1, 1, 0.38)
 
-	z_index = -1
+	z_index = 0
+
 
 
 func register_zone(zone: Node2D) -> void:

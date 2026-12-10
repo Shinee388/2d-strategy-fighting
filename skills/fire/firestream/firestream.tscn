@@ -39,6 +39,7 @@ polygon = PackedVector2Array(7.5000043, -2.7392273, 53.00003, -9.130758, 62.0000
 [node name="GPUParticles2D2" type="GPUParticles2D" parent="visual" unique_id=737666754]
 position = Vector2(36.50002, 1.3696136)
 rotation = -0.011300951
+emitting = false
 amount = 60
 texture = SubResource("MeshTexture_4kxuq")
 lifetime = 0.31

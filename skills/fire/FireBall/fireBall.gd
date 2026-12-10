@@ -43,6 +43,7 @@ func _ready() -> void:
 	area_entered.connect(_on_area_entered)
 	_base_scale = scale
 	scale = _base_scale * start_scale
+	rotation = direction.angle()
 
 
 func use(dir: Vector2) -> void:
