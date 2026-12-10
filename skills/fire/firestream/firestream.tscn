@@ -16,7 +16,7 @@ initial_velocity_min = 354.44
 initial_velocity_max = 1000.0
 
 [node name="firestream" type="Area2D" unique_id=652854986]
-scale = Vector2(1.9999989, 2.1903987)
+scale = Vector2(4, 4.38)
 script = ExtResource("1_gpf5t")
 
 [node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="." unique_id=1783304984]
