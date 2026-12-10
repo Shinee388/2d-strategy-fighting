@@ -19,7 +19,6 @@ const BASE_RADIUS: float = 32.0   # scene дэх CollisionShape2D-ийн рад�
 
 var caster: Node2D
 var kind: StringName = &"field"   # талбайн үлдэгдэл: шидийг хаахгүй
-
 var _age: float = 0.0
 var _tick_left: float = 0.0
 var _electric_left: float = 0.0
@@ -42,7 +41,11 @@ func _ready() -> void:
 	wave.set_parallel(true)
 	wave.tween_property(ripple, "scale", Vector2(1.25, 1.25), 1.2).from(Vector2(0.6, 0.6))
 	wave.tween_property(ripple, "modulate:a", 0.0, 1.2).from(1.0)
-
+	var manager = get_tree().get_first_node_in_group(
+		"zone_manager"
+	)
+	if manager:
+		manager.call_deferred("register_zone", self)
 
 func _physics_process(delta: float) -> void:
 	_age += delta
@@ -115,7 +118,15 @@ func _set_spark(on: bool) -> void:
 
 
 func _fade_and_free() -> void:
+	remove_from_group("water_zones")
 	set_deferred("monitoring", false)
+	var manager = get_tree().get_first_node_in_group(
+		"zone_manager"
+	)
+	if manager:
+		manager.unregister_zone(self)
 	var tween := create_tween()
-	tween.tween_property(self, "modulate:a", 0.0, 0.4)
+	tween.tween_property(
+		self, "modulate:a", 0.0, 0.4
+	)
 	tween.tween_callback(queue_free)

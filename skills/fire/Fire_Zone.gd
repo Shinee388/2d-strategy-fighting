@@ -26,19 +26,18 @@ var _spread_done: bool = false
 
 
 func _ready() -> void:
-	add_to_group("projectiles")   # round төгсөхөд Arena цэвэрлэнэ
-	scale = Vector2.ONE * radius / BASE_RADIUS   # shape, visual хоёул хамт томорно
+	add_to_group("projectiles")
+	scale = Vector2.ONE * radius / BASE_RADIUS
 	area_entered.connect(_on_area_entered)
-
-	# Дүрслэл: Tween-ээр гарч ирж, дөл нь чичирнэ
 	modulate.a = 0.0
-	create_tween().tween_property(self, "modulate:a", 1.0, 0.15)
-
-	var flame: Node2D = $Flame
-	var flicker := create_tween().set_loops()
-	flicker.tween_property(flame, "scale", Vector2(1.1, 0.92), 0.18)
-	flicker.tween_property(flame, "scale", Vector2(0.92, 1.1), 0.18)
-
+	create_tween().tween_property(
+		self, "modulate:a", 1.0, 0.15
+	)
+	var manager = get_tree().get_first_node_in_group(
+		"zone_manager"
+	)
+	if manager:
+		manager.call_deferred("register_zone", self)
 
 func _physics_process(delta: float) -> void:
 	if _ending:
@@ -74,8 +73,15 @@ func extinguish() -> void:
 		return
 	_ending = true
 	set_deferred("monitoring", false)
+	var manager = get_tree().get_first_node_in_group(
+	    "zone_manager"
+	)
+	if manager:
+		manager.unregister_zone(self)
 	var tween := create_tween()
-	tween.tween_property(self, "modulate:a", 0.0, 0.25)
+	tween.tween_property(
+		self, "modulate:a", 0.0, 0.25
+	)
 	tween.tween_callback(queue_free)
 
 

@@ -10,7 +10,7 @@ const WATER_ZONE := preload("res://skills/water/water_zone.tscn")
 @export var turn_speed_deg: float = 140.0   # чиглэл хэр хурдан эргэх (градус/сек), бага = инерц их
 
 @export_group("Trail")
-@export var trail_spacing: float = 56.0
+@export var trail_spacing: float = 32.0
 @export var trail_radius: float = 26.0
 @export var trail_duration: float = 32.0
 
