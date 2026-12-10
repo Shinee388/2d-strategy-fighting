@@ -5,6 +5,30 @@
 [sub_resource type="CircleShape2D" id="CircleShape2D_zone"]
 radius = 32.0
 
+[sub_resource type="SphereMesh" id="SphereMesh_mti6b"]
+
+[sub_resource type="MeshTexture" id="MeshTexture_4kxuq"]
+mesh = SubResource("SphereMesh_mti6b")
+
+[sub_resource type="Gradient" id="Gradient_k2oro"]
+offsets = PackedFloat32Array(0, 0.60897434, 1)
+colors = PackedColorArray(0.86976314, 0.86976343, 0, 1, 0.9647059, 0.11372549, 0, 1, 0, 0, 0, 1)
+
+[sub_resource type="GradientTexture1D" id="GradientTexture1D_62yky"]
+gradient = SubResource("Gradient_k2oro")
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_mm1bc"]
+particle_flag_disable_z = true
+emission_shape = 1
+emission_sphere_radius = 31.61
+direction = Vector3(0, -1, 0)
+spread = 20.0
+initial_velocity_min = 158.23
+initial_velocity_max = 297.47
+gravity = Vector3(0, 98, 0)
+color = Color(1, 0.34509805, 0.10980392, 1)
+color_ramp = SubResource("GradientTexture1D_62yky")
+
 [node name="FireZone" type="Area2D" unique_id=174326524]
 script = ExtResource("1_k2oro")
 
@@ -12,13 +36,12 @@ script = ExtResource("1_k2oro")
 shape = SubResource("CircleShape2D_zone")
 
 [node name="GroundVisual" type="Polygon2D" parent="." unique_id=1573594264]
-color = Color(0.45, 0.08, 0.02, 0.45)
+color = Color(0.4509804, 0.078431375, 0.019607844, 0.57254905)
 polygon = PackedVector2Array(32, 0, 30.07, 10.94, 24.51, 20.57, 16, 27.71, 5.56, 31.51, -5.56, 31.51, -16, 27.71, -24.51, 20.57, -30.07, 10.94, -32, 0, -30.07, -10.94, -24.51, -20.57, -16, -27.71, -5.56, -31.51, 5.56, -31.51, 16, -27.71, 24.51, -20.57, 30.07, -10.94)
 
-[node name="Flame" type="Polygon2D" parent="." unique_id=382438385]
-color = Color(1, 0.45, 0.08, 0.8)
-polygon = PackedVector2Array(27, 0, 15.04, 5.47, 20.68, 17.36, 8, 13.86, 4.69, 26.59, -2.78, 15.76, -13.5, 23.38, -12.26, 10.28, -25.37, 9.23, -16, 0, -25.37, -9.23, -12.26, -10.28, -13.5, -23.38, -2.78, -15.76, 4.69, -26.59, 8, -13.86, 20.68, -17.36, 15.04, -5.47)
-
-[node name="Core" type="Polygon2D" parent="." unique_id=2007043002]
-color = Color(1, 0.85, 0.3, 0.9)
-polygon = PackedVector2Array(14, 0, 7.21, 3.47, 8.73, 10.95, 1.78, 7.8, -3.12, 13.65, -4.99, 6.25, -12.61, 6.07, -8, 0, -12.61, -6.07, -4.99, -6.25, -3.12, -13.65, 1.78, -7.8, 8.73, -10.95, 7.21, -3.47)
+[node name="GPUParticles2D" type="GPUParticles2D" parent="." unique_id=369875003]
+amount = 30
+texture = SubResource("MeshTexture_4kxuq")
+lifetime = 0.6
+local_coords = true
+process_material = SubResource("ParticleProcessMaterial_mm1bc")
