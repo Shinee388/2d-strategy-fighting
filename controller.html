@@ -26,10 +26,10 @@ button:disabled{opacity:.45}
 #move{border:2px solid #565656;background:#0d0d0d}
 #move:before,#move:after{content:'';position:absolute;background:#252525;pointer-events:none}
 #move:before{height:1px;left:8%;right:8%;top:50%}
-#move:after{width:1px;left:50%;top:8%;bottom:8%}
+#move:after{width:1px;top:8%;bottom:8%;left:50%}
 #move .stick{position:absolute;left:50%;top:50%;width:36%;height:36%;border:2px solid #aaa;background:#454545;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none}
 
-/* Skill, style and mobility buttons */
+/* Skill / style / mobility buttons */
 .skill{padding:0;display:flex;align-items:center;justify-content:center;border:2px solid var(--color,#ccc);background:#101010;color:#ddd;overflow:hidden;text-align:center}
 .skill .nm{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;line-height:1.1;padding:0 4px;word-break:break-word;pointer-events:none}
 .skill img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none}
@@ -54,7 +54,7 @@ body.editing .ctl{outline:1px dashed #666;outline-offset:3px;cursor:move}
 body.editing .ctl.sel{outline:2px solid #7fd1ff;outline-offset:4px}
 body.editing #cancel{display:flex!important}
 
-/* Settings panels */
+/* Panels */
 .panel{position:absolute;z-index:10;background:#151515;border:1px solid #555;border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:8px;overflow:hidden}
 .panel[hidden]{display:none}
 .row{display:flex;align-items:center;gap:8px;min-height:30px}
@@ -69,7 +69,6 @@ body.editing #cancel{display:flex!important}
 #overlay b{font-size:22px;color:#eee}
 #overlay.show{display:flex}
 
-/* Private loadout screen */
 #loadout{position:absolute;inset:0;z-index:8;background:#000;display:grid;grid-template-rows:auto auto minmax(0,1fr) auto;gap:8px;padding:var(--loadout-insets);overflow:hidden}
 #loadout[hidden]{display:none}
 #loadout h1{margin:0;text-align:center;font-size:22px;font-weight:600;line-height:30px}
@@ -79,8 +78,7 @@ body.editing #cancel{display:flex!important}
 .pick b{color:#888;font-weight:400;font-size:17px}
 .pick.slot{height:var(--slot-size);background:#121212}
 .pick.slot.empty{color:#aaa}
-.pick.slot.drop-ok{border-color:#75d489;box-shadow:inset 0 0 0 1px #75d489}
-.pick.slot.drop-bad{border-color:#e47770;box-shadow:inset 0 0 0 1px #e47770}
+.pick:focus-visible{outline:2px solid #eee;outline-offset:-3px}
 #available{border-top:1px solid #383838;display:flex;flex-direction:column;min-height:0;padding-top:5px}
 #availableHeader{display:flex;justify-content:space-between;gap:6px;margin-bottom:5px;color:#bbb;font-size:12px}
 #availableScroll{overflow:auto;flex:1;overscroll-behavior:contain}
@@ -91,8 +89,6 @@ body.editing #cancel{display:flex!important}
 #loadoutStatus{color:#bcbcbc;font-size:12px}
 #loadoutStatus:empty{display:none}
 #readyButton{width:100%;min-height:34px;border-radius:8px;background:#252525;font-weight:600}
-#pickGhost{position:absolute;z-index:11;width:var(--slot-size);height:var(--slot-size);transform:translate(-50%,-50%);pointer-events:none}
-#pickGhost[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -107,17 +103,13 @@ body.editing #cancel{display:flex!important}
     <h1 id="loadoutTitle">Loadout</h1>
     <div id="loadoutSlots"></div>
     <section id="available" aria-labelledby="availableTitle">
-      <div id="availableHeader">
-        <span id="availableTitle">Available abilities</span>
-        <span id="scrollHint" hidden>Hold to drag · Swipe to scroll</span>
-      </div>
+      <div id="availableHeader"><span id="availableTitle">Available abilities</span><span>Tap to equip or remove</span></div>
       <div id="availableScroll"><div id="abilityGrid"></div></div>
     </section>
     <div id="loadoutFooter">
       <div id="loadoutStatus" role="status"></div>
       <button id="readyButton" disabled>READY</button>
     </div>
-    <div id="pickGhost" class="pick" hidden></div>
   </section>
 
   <div id="hdr"><button id="gear" aria-label="Settings">⚙</button><span id="hdrStatus">Offline</span></div>
@@ -145,6 +137,7 @@ const clone=o=>JSON.parse(JSON.stringify(o));
 const SLOTS=['style','skill1','skill2','skill3','mobility'];
 const CONTROLS=['move',...SLOTS,'cancel'];
 
+/* ============================ Layout (x,y = % of the landscape stage, size = design px) ============================ */
 const DEFAULT_LAYOUT={
   move:    {x:20,y:66,size:160,opacity:1},
   style:   {x:86,y:76,size:84, opacity:1},
@@ -155,7 +148,6 @@ const DEFAULT_LAYOUT={
   cancel:  {x:92,y:22,size:50, opacity:1}
 };
 const LS_LAYOUT='fighter-layout-v4',LS_FLIP='fighter-flip';
-
 function loadLayout(){
   const l=clone(DEFAULT_LAYOUT);
   try{
@@ -165,14 +157,13 @@ function loadLayout(){
   }catch{}
   return l;
 }
-
 let layout=loadLayout();
 let flip=false;
 try{ flip=localStorage.getItem(LS_FLIP)==='1'; }catch{}
 
-/* Rotation and pointer coordinates */
+/* ============================ Rotation + touch coordinate conversion ============================ */
 let G={W:0,H:0,LW:0,LH:0,rot:0,u:1};
-const R={};
+const R={};   // control rects in stage (landscape) coordinates: {cx,cy,d}
 
 function computeGeom(){
   const W=innerWidth,H=innerHeight,portrait=H>W;
@@ -180,7 +171,6 @@ function computeGeom(){
   const LW=portrait?H:W,LH=portrait?W:H;
   G={W,H,LW,LH,rot,u:clamp(Math.min(LW/740,LH/360),.55,1.4)};
 }
-
 function stageTransform(){
   const {W,H,rot}=G;
   if(rot===90)  return `translate(${W}px,0) rotate(90deg)`;
@@ -188,7 +178,7 @@ function stageTransform(){
   if(rot===180) return `translate(${W}px,${H}px) rotate(180deg)`;
   return 'none';
 }
-
+// screen (clientX/Y) -> stage coordinates. EVERY pointer position goes through this.
 function toLocal(cx,cy){
   const {W,H,rot}=G;
   if(rot===90)  return {x:cy,y:W-cx};
@@ -196,17 +186,10 @@ function toLocal(cx,cy){
   if(rot===180) return {x:W-cx,y:H-cy};
   return {x:cx,y:cy};
 }
-
 function safeInsets(){
   const s=getComputedStyle($('safe'));
-  return {
-    t:parseFloat(s.paddingTop)||0,
-    r:parseFloat(s.paddingRight)||0,
-    b:parseFloat(s.paddingBottom)||0,
-    l:parseFloat(s.paddingLeft)||0
-  };
+  return {t:parseFloat(s.paddingTop)||0,r:parseFloat(s.paddingRight)||0,b:parseFloat(s.paddingBottom)||0,l:parseFloat(s.paddingLeft)||0};
 }
-
 function localInsets(){
   const s=safeInsets(),rot=G.rot;
   if(rot===90)  return {l:s.t,r:s.b,t:s.r,b:s.l};
@@ -214,17 +197,15 @@ function localInsets(){
   if(rot===180) return {l:s.r,r:s.l,t:s.b,b:s.t};
   return s;
 }
-
 function bounds(){
   const i=localInsets(),m=6;
   return {minX:i.l+m,maxX:G.LW-i.r-m,minY:i.t+m,maxY:G.LH-i.b-m,ins:i};
 }
 
-/* Battle controls */
+/* ============================ DOM for controls ============================ */
 const ctl={move:$('move'),cancel:$('cancel')};
 const rings={};
 const stage=$('stage');
-
 for(const slot of SLOTS){
   const b=document.createElement('button');
   b.className='ctl skill empty';
@@ -244,7 +225,6 @@ function apply(){
   stage.style.height=G.LH+'px';
   stage.style.transform=stageTransform();
   const b=bounds();
-
   for(const n of CONTROLS){
     const c=layout[n],d=Math.min(c.size*G.u,Math.min(G.LW,G.LH)*.9);
     const cx=clamp(c.x/100*G.LW,b.minX+d/2,b.maxX-d/2);
@@ -258,20 +238,19 @@ function apply(){
     s.setProperty('--d',d+'px');
     if(n!=='move'&&n!=='cancel') s.fontSize=Math.max(9,d*.2)+'px';
   }
-
   $('hdr').style.left=(b.ins.l+6)+'px';
   $('hdr').style.top=(b.ins.t+6)+'px';
-
   const loadoutStyle=$('loadout').style;
   const side=Math.max(b.ins.l,b.ins.r)+10;
   loadoutStyle.setProperty('--loadout-insets',`${b.ins.t+6}px ${side}px ${b.ins.b+8}px`);
   loadoutStyle.setProperty('--slot-size',clamp(G.LH*.21,44,82)+'px');
   loadoutStyle.setProperty('--card-size',clamp(G.LH*.16,40,66)+'px');
   loadoutStyle.setProperty('--label-size',G.LH*.042+'px');
-
   placePanels();
 }
 
+/* ============================ Skills: built from the loadout the game sends ============================ */
+// Game sends {t:'loadout', skills:[{slot,name,img?,color?,aim?}]}.  Missing slot => button hidden (its layout is kept).
 const PREVIEW=[
   {slot:'style',name:'Style',color:'#e8e8e8',aim:false},
   {slot:'skill1',name:'Skill 1',color:'#f27b52'},
@@ -280,11 +259,9 @@ const PREVIEW=[
   {slot:'mobility',name:'Mobility',color:'#69cba0'}
 ];
 const slotInfo={};
-
 function renderSkills(list){
   abortAll();
   for(const s of SLOTS) slotInfo[s]=null;
-
   for(const s of (Array.isArray(list)?list:PREVIEW)){
     if(!s||!SLOTS.includes(s.slot)) continue;
     slotInfo[s.slot]={
@@ -294,7 +271,6 @@ function renderSkills(list){
       aim:s.aim===undefined?s.slot!=='style':!!s.aim
     };
   }
-
   for(const slot of SLOTS){
     const el=ctl[slot],info=slotInfo[slot];
     el.replaceChildren();
@@ -304,13 +280,12 @@ function renderSkills(list){
     nm.className='nm';
     nm.textContent=info?info.name:slot;
     el.append(nm);
-
     if(info){
       el.style.setProperty('--color',info.color);
       if(info.img){
         const im=document.createElement('img');
         im.src=info.img;
-        im.onerror=()=>im.remove();
+        im.onerror=()=>im.remove();      // no picture -> the name stays
         im.onload=()=>nm.remove();
         el.prepend(im);
       }
@@ -318,56 +293,30 @@ function renderSkills(list){
   }
 }
 
-/* WebSocket */
+/* ============================ Network ============================ */
 let socket=null,joined=false,mv={x:0,y:0},playerId=1,mode='lobby';
 const resumeTokens={};
 const resumeKey=id=>`fighter-resume-${id}`;
-
 function resumeToken(id){
   try{ return resumeTokens[id]||sessionStorage.getItem(resumeKey(id))||''; }
   catch{ return resumeTokens[id]||''; }
 }
-
-function send(t,data={}){
-  if(socket?.readyState===WebSocket.OPEN) socket.send(JSON.stringify({t,...data}));
-}
-
+function send(t,data={}){ if(socket?.readyState===WebSocket.OPEN) socket.send(JSON.stringify({t,...data})); }
 function input(t,data){ if(joined) send(t,data); }
-const press=(slot,v)=>input('p',{s:slot,x:v.x,y:v.y});
+const press=(slot,v)=>input('p',{s:slot,x:v.x,y:v.y});   // zero vector = "use facing direction"
 const release=slot=>input('r',{s:slot});
+setInterval(()=>{ if(joined){ if(mode==='battle') input('m',mv); input('ping'); } },33);
 
-setInterval(()=>{
-  if(joined){
-    if(mode==='battle') input('m',mv);
-    input('ping');
-  }
-},33);
-
-function setStatus(t){
-  $('status').textContent=t;
-  $('hdrStatus').textContent=t;
-}
-
+function setStatus(t){ $('status').textContent=t; $('hdrStatus').textContent=t; }
 function connect(){
-  if(socket&&socket.readyState<2){
-    resetInput();
-    socket.close();
-    return;
-  }
-  if(location.protocol==='file:'){
-    setStatus('Open via Godot server');
-    return;
-  }
-
+  if(socket&&socket.readyState<2){ resetInput(); socket.close(); return; }
+  if(location.protocol==='file:'){ setStatus('Open via Godot server'); return; }
   const ws=new WebSocket(`${location.protocol==='https:'?'wss':'ws'}://${location.hostname}:8081`);
-  socket=ws;
-  joined=false;
+  socket=ws; joined=false;
   $('p1').disabled=$('p2').disabled=true;
   setStatus('Connecting');
   $('connect').textContent='Disconnect';
-
   ws.onopen=()=>send('join',{id:playerId,resume:resumeToken(playerId)});
-
   ws.onmessage=e=>{
     if(socket!==ws) return;
     try{
@@ -387,119 +336,103 @@ function connect(){
         renderLoadout();
       }
       else if(m.t==='selection'&&mode==='selection'){
-        resetPick();
-        selection=m;
-        pendingSelection='';
+        selection=draftInFlight&&queuedDraft&&!m.locked?{...m,loadout:queuedDraft}:m;
+        draftInFlight=readyPending=false;
+        if(m.locked) queuedDraft=null;
+        flushDraft();
         renderLoadout();
       }
-      else if(m.t==='selection_error'&&mode==='selection'){
+      else if((m.t==='selection_error'||m.t==='ready_error')&&mode==='selection'){
+        readyPending=false;
         selectionError=m.message;
-        renderLoadoutStatus();
+        renderLoadout();
       }
-      else if(m.t==='error'){
-        setStatus(m.message||'Error');
-        ws.close(4000);
-      }
+      else if(m.t==='error'){ setStatus(m.message||'Error'); ws.close(4000); }
     }catch{}
   };
-
   ws.onclose=e=>{
     if(socket!==ws) return;
     joined=false;
     resetInput();
     clearSelection();
     renderLoadout();
-    if(e.code!==4000&&$('status').textContent!=='Connection error') setStatus('Offline');
+    if(e.code!==4000 && $('status').textContent!=='Connection error') setStatus('Offline');
     $('connect').textContent='Connect';
     $('p1').disabled=$('p2').disabled=false;
   };
-
   ws.onerror=()=>setStatus('Connection error');
 }
-
 $('connect').onclick=connect;
-
-function setPlayer(id){
-  playerId=id;
-  $('p1').classList.toggle('on',id===1);
-  $('p2').classList.toggle('on',id===2);
-}
-
+function setPlayer(id){ playerId=id; $('p1').classList.toggle('on',id===1); $('p2').classList.toggle('on',id===2); }
 $('p1').onclick=()=>setPlayer(1);
 $('p2').onclick=()=>setPlayer(2);
 
+/* ============================ Modes (Godot decides): lobby / selection / battle ============================ */
 function setMode(m){
   if(!['lobby','selection','battle'].includes(m)) return;
   if(m!==mode) resetInput();
   if(m!=='selection') clearSelection();
-
   if(m==='selection'&&editing){
     layout=clone(saved);
     setEditing(false);
   }
-
   mode=m;
   updateOverlay();
 }
-
 function updateOverlay(){
-  $('overlay').classList.toggle('show',mode==='lobby'&&!editing);
+  const ov=$('overlay');
+  ov.classList.toggle('show',mode==='lobby'&&!editing);
   $('loadout').hidden=mode!=='selection';
   $('sCustom').disabled=mode==='selection';
-
-  if(mode==='lobby'){
-    $('ovTitle').textContent='Lobby';
-    $('ovText').textContent='Тоглоом эхлэхийг хүлээж байна';
-  }
-
+  if(mode==='lobby'){ $('ovTitle').textContent='Lobby'; $('ovText').textContent='Тоглоом эхлэхийг хүлээж байна'; }
   if(mode==='selection') renderLoadout();
 }
 
-/* Private loadout selection */
+/* ============================ Private loadout selection ============================ */
 const PICK_SLOTS={skill1:'Skill 1',skill2:'Skill 2',skill3:'Skill 3',mobility:'Mobility',style:'Style'};
-const pickScreen=$('loadout'),pickScroll=$('availableScroll'),pickGhost=$('pickGhost');
+const pickScroll=$('availableScroll');
 const pickSlots={};
-
 for(const [slot,label] of Object.entries(PICK_SLOTS)){
-  const card=document.createElement('div');
+  const card=document.createElement('button');
+  card.type='button';
   card.className='pick slot';
-  card.dataset.slot=slot;
   card.setAttribute('aria-label',label);
+  card.onclick=()=>removeAbility(slot);
   $('loadoutSlots').append(card);
   pickSlots[slot]=card;
 }
-
-let catalog=new Map(),selection=null,pendingSelection='',selectionError='',pickDrag=null;
+let catalog=new Map(),selection=null,selectionError='';
+let readyPending=false,draftInFlight=false,queuedDraft=null,scrollGesture=null;
 
 function clearSelection(){
-  resetPick();
+  resetLoadoutScroll();
   catalog.clear();
   $('abilityGrid').replaceChildren();
   selection=null;
-  pendingSelection=selectionError='';
+  selectionError='';
+  readyPending=draftInFlight=false;
+  queuedDraft=null;
   pickScroll.scrollTop=0;
 }
-
 function paintAbility(card,ability){
   card.replaceChildren(document.createTextNode(ability.name));
   card.style.setProperty('--ability-color',/^#[0-9a-f]{6}$/i.test(ability.color)?ability.color:'#383838');
-
   if(!/^\/icons\/[\w-]+$/.test(ability.img||'')) return;
   const img=document.createElement('img');
   img.alt=ability.name;
+  // Leave the name in place if the request fails or the card is repainted.
   const fallback=card.firstChild;
   img.onload=()=>{ if(card.firstChild===fallback) card.replaceChildren(img); };
   img.src=ability.img;
 }
-
 function renderLoadout(){
   const loadout=selection?.loadout||{};
-
+  const editable=canEditLoadout();
   for(const [slot,card] of Object.entries(pickSlots)){
     const ability=catalog.get(loadout[slot]);
     card.classList.toggle('empty',!ability);
-    card.setAttribute('aria-label',PICK_SLOTS[slot]+(ability?' '+ability.name:''));
-
+    card.disabled=!editable||!ability;
+    card.setAttribute('aria-label',ability?`Remove ${ability.name} from ${PICK_SLOTS[slot]}`:PICK_SLOTS[slot]);
     if(ability){
       paintAbility(card,ability);
     }else{
@@ -509,183 +442,122 @@ function renderLoadout(){
       card.style.removeProperty('--ability-color');
     }
   }
-
   const equipped=new Set(Object.values(loadout));
   for(const card of $('abilityGrid').children){
-    card.classList.toggle('equipped',equipped.has(card.dataset.ability));
+    const selected=equipped.has(card.dataset.ability);
+    card.classList.toggle('equipped',selected);
+    card.setAttribute('aria-disabled',String(!editable||selected));
   }
   renderLoadoutStatus();
 }
-
 function renderCatalog(){
   const grid=$('abilityGrid');
   grid.replaceChildren();
   for(const [id,ability] of catalog){
-    const card=document.createElement('div');
+    const card=document.createElement('button');
+    card.type='button';
     card.className='pick';
     card.dataset.ability=id;
+    card.onclick=()=>equipAbility(id);
     paintAbility(card,ability);
     grid.append(card);
   }
 }
-
 function readyRequirement(){
   const {loadout,rules}=selection;
   const required=rules.required.filter(slot=>!loadout[slot]).map(slot=>PICK_SLOTS[slot]);
   const skillCount=['skill1','skill2','skill3'].filter(slot=>loadout[slot]).length;
-  if(skillCount<rules.min_skills){
-    required.push(rules.min_skills===1?'at least one skill':`at least ${rules.min_skills} skills`);
-  }
+  if(skillCount<rules.min_skills) required.push(rules.min_skills===1?'at least one skill':`at least ${rules.min_skills} skills`);
   return required.length?`Add ${required.join(' and ')}`:'';
 }
-
 function swapCount(loadout){
   return Object.keys(PICK_SLOTS).filter(slot=>loadout[slot]!==selection.previous[slot]).length;
 }
-
 function renderLoadoutStatus(){
   const ready=$('readyButton'),locked=selection?.locked;
   const requirement=selection?readyRequirement():'';
   const limit=selection?.max_swaps;
   const swaps=limit==null?'':`${swapCount(selection.loadout)} / ${limit} swaps`;
   const details=!joined?'Reconnect to continue':!selection?'Loading abilities':locked?'':requirement;
-
   $('loadoutStatus').textContent=[selectionError||details,swaps].filter(Boolean).join(' · ');
-  ready.disabled=!joined||!selection||locked||!!pendingSelection||!!requirement;
-  ready.textContent=locked?'WAITING FOR OPPONENT…':pendingSelection==='ready'?'CONFIRMING…':'READY';
-  updateScrollHint();
+  ready.disabled=!canEditLoadout()||draftInFlight||!!requirement;
+  ready.textContent=locked?'WAITING FOR OPPONENT…':readyPending?'CONFIRMING…':'READY';
 }
-
-function updateScrollHint(){
-  $('scrollHint').hidden=pickScroll.scrollHeight<=pickScroll.clientHeight;
-}
-
-function submitSelection(type,loadout){
-  pendingSelection=type;
-  selectionError='';
-  send(type,{loadout});
-  renderLoadoutStatus();
-}
-
 $('readyButton').onclick=()=>{
-  if(!$('readyButton').disabled) submitSelection('ready',selection.loadout);
+  if($('readyButton').disabled) return;
+  readyPending=true;
+  selectionError='';
+  send('ready',{loadout:selection.loadout});
+  renderLoadout();
 };
 
-function dropTarget(e){
-  // Browser hit-testing uses viewport coordinates, including the stage rotation.
-  return document.elementFromPoint(e.clientX,e.clientY);
+function canEditLoadout(){
+  return joined&&selection&&!selection.locked&&!readyPending;
 }
-
-function proposedLoadout(target){
-  const {id,from}=pickDrag;
-  const slot=target?.closest('.slot')?.dataset.slot;
-  const draft={...selection.loadout};
-
-  if(slot){
-    if((slot.startsWith('skill')?'skill':slot)!==catalog.get(id).type) return null;
-
-    if(from){
-      if(draft[slot]) draft[from]=draft[slot];
-      else delete draft[from];
-    }
-    draft[slot]=id;
-  }else if(from&&target?.closest('#available')){
-    delete draft[from];
-  }else{
-    return null;
-  }
-
-  return selection.max_swaps!=null&&swapCount(draft)>selection.max_swaps?null:draft;
-}
-
-function clearDropFeedback(){
-  for(const card of Object.values(pickSlots)) card.classList.remove('drop-ok','drop-bad');
-}
-
-function movePick(e){
-  const point=toLocal(e.clientX,e.clientY);
-  pickGhost.style.left=point.x+'px';
-  pickGhost.style.top=point.y+'px';
-  clearDropFeedback();
-  const target=dropTarget(e);
-  target?.closest('.slot')?.classList.add(proposedLoadout(target)?'drop-ok':'drop-bad');
-}
-
-function startPick(e){
-  pickDrag.dragging=true;
-  paintAbility(pickGhost,catalog.get(pickDrag.id));
-  pickGhost.hidden=false;
-  movePick(e);
-}
-
-function resetPick(){
-  if(!pickDrag) return;
-  const {pid,timer}=pickDrag;
-  pickDrag=null;
-  clearTimeout(timer);
-  if(pickScreen.hasPointerCapture(pid)) pickScreen.releasePointerCapture(pid);
-  pickGhost.hidden=true;
-  clearDropFeedback();
-}
-
-pickScreen.onpointerdown=e=>{
-  if(pickDrag||e.button!==0) return;
-
-  const slot=e.target.closest('.slot')?.dataset.slot;
-  const card=e.target.closest('[data-ability]');
-  const inCatalog=!!e.target.closest('#availableScroll');
-  const canScroll=e.pointerType==='touch'&&inCatalog&&pickScroll.scrollHeight>pickScroll.clientHeight;
-  const canEdit=joined&&selection&&!selection.locked&&!pendingSelection;
-  const id=canEdit&&(slot?selection.loadout[slot]:card?.dataset.ability);
-  const from=id&&Object.keys(PICK_SLOTS).find(key=>selection.loadout[key]===id);
-  if(!id&&!canScroll) return;
-
-  const {x,y}=toLocal(e.clientX,e.clientY);
-  pickDrag={pid:e.pointerId,id,from,x,y,scrollTop:pickScroll.scrollTop,scrolling:!id};
-  pickScreen.setPointerCapture(e.pointerId);
-
-  if(id){
-    if(canScroll) pickDrag.timer=setTimeout(()=>startPick(e),180);
-    else startPick(e);
-  }
-};
-
-pickScreen.onpointermove=e=>{
-  if(e.pointerId!==pickDrag?.pid) return;
-
-  if(pickDrag.dragging){
-    movePick(e);
+function equipAbility(id){
+  if(!canEditLoadout()||Object.values(selection.loadout).includes(id)) return;
+  const type=catalog.get(id).type;
+  const compatible=type==='skill'?['skill1','skill2','skill3']:[type];
+  const slot=compatible.find(key=>PICK_SLOTS[key]&&!selection.loadout[key]);
+  if(!slot){
+    selectionError='Tap an equipped ability to free a slot.';
+    renderLoadoutStatus();
     return;
   }
-
-  const point=toLocal(e.clientX,e.clientY);
-  const dy=point.y-pickDrag.y;
-  if(Math.hypot(point.x-pickDrag.x,dy)>7){
-    clearTimeout(pickDrag.timer);
-    pickDrag.scrolling=true;
+  editLoadout({...selection.loadout,[slot]:id});
+}
+function removeAbility(slot){
+  if(!canEditLoadout()||!selection.loadout[slot]) return;
+  const loadout={...selection.loadout};
+  delete loadout[slot];
+  editLoadout(loadout);
+}
+function editLoadout(loadout){
+  if(selection.max_swaps!=null&&swapCount(loadout)>selection.max_swaps){
+    selectionError='Swap limit reached';
+    renderLoadoutStatus();
+    return;
   }
-
-  if(pickDrag.scrolling) pickScroll.scrollTop=pickDrag.scrollTop-dy;
+  selection.loadout=loadout;
+  selectionError='';
+  // Older hosts provide an initial loadout and accept edits only with Ready.
+  if(selection.previous!=null) queuedDraft=loadout;
+  flushDraft();
+  renderLoadout();
+}
+function flushDraft(){
+  if(draftInFlight||!queuedDraft) return;
+  send('draft',{loadout:queuedDraft});
+  queuedDraft=null;
+  draftInFlight=true;
+}
+function resetLoadoutScroll(){
+  if(!scrollGesture) return;
+  const {pid}=scrollGesture;
+  scrollGesture=null;
+  if(pickScroll.hasPointerCapture(pid)) pickScroll.releasePointerCapture(pid);
+}
+pickScroll.onpointerdown=e=>{
+  if(scrollGesture||e.pointerType!=='touch'||pickScroll.scrollHeight<=pickScroll.clientHeight) return;
+  const {y}=toLocal(e.clientX,e.clientY);
+  scrollGesture={pid:e.pointerId,y,top:pickScroll.scrollTop,scrolling:false};
 };
-
-pickScreen.onpointerup=e=>{
-  if(e.pointerId!==pickDrag?.pid) return;
-  const target=dropTarget(e);
-  const draft=pickDrag.dragging?proposedLoadout(target):null;
-  resetPick();
-
-  if(draft&&Object.keys(PICK_SLOTS).some(slot=>draft[slot]!==selection.loadout[slot])){
-    submitSelection('draft',draft);
+pickScroll.onpointermove=e=>{
+  if(e.pointerId!==scrollGesture?.pid) return;
+  const dy=toLocal(e.clientX,e.clientY).y-scrollGesture.y;
+  if(!scrollGesture.scrolling&&Math.abs(dy)>7){
+    scrollGesture.scrolling=true;
+    pickScroll.setPointerCapture(e.pointerId);
   }
+  if(scrollGesture.scrolling) pickScroll.scrollTop=scrollGesture.top-dy;
+};
+pickScroll.onpointerup=pickScroll.onpointercancel=e=>{
+  if(e.pointerId===scrollGesture?.pid) resetLoadoutScroll();
 };
 
-pickScreen.onpointercancel=pickScreen.onlostpointercapture=e=>{
-  if(e.pointerId===pickDrag?.pid) resetPick();
-};
-
-/* Battle input */
-const aims=new Map();
-const held=new Map();
+/* ============================ Battle input (multi-touch, every control has its own pointerId) ============================ */
+const aims=new Map();    // slot -> {id,cx,cy,v,hot,ringR}
+const held=new Map();    // slot -> pointerId  (non-aimed buttons such as Style)
 let movePid=null,lastA={};
 
 function clearMove(){
@@ -693,7 +565,6 @@ function clearMove(){
   mv={x:0,y:0};
   ctl.move.querySelector('.stick').style.transform='translate(-50%,-50%)';
 }
-
 function moveUpdate(e){
   const p=toLocal(e.clientX,e.clientY),r=R.move,rad=r.d*.32;
   const x=(p.x-r.cx)/rad,y=(p.y-r.cy)/rad,n=Math.max(1,Math.hypot(x,y));
@@ -707,27 +578,23 @@ function sendAim(st,force){
   lastA[st.slot]=t;
   input('a',{s:st.slot,x:st.v.x,y:st.v.y});
 }
-
 function updateAim(st,e){
   const p=toLocal(e.clientX,e.clientY);
   const x=(p.x-st.cx)/st.ringR,y=(p.y-st.cy)/st.ringR,n=Math.max(1,Math.hypot(x,y));
   const c=R.cancel;
   st.hot=Math.hypot(p.x-c.cx,p.y-c.cy)<=c.d/2*1.25;
   st.v=st.hot?{x:0,y:0}:{x:x/n,y:y/n};
-
   const ring=rings[st.slot];
   ring.querySelector('.dot').style.transform=`translate(-50%,-50%) translate(${st.v.x*st.ringR*.7}px,${st.v.y*st.ringR*.7}px)`;
   ring.classList.toggle('off',st.hot);
   refreshCancel();
   sendAim(st,false);
 }
-
 function refreshCancel(){
   const any=aims.size>0;
   ctl.cancel.classList.toggle('hide',!any&&!editing);
   ctl.cancel.classList.toggle('hot',[...aims.values()].some(a=>a.hot));
 }
-
 function finishAim(slot,cast){
   const st=aims.get(slot);
   if(!st) return;
@@ -735,32 +602,20 @@ function finishAim(slot,cast){
   ctl[slot].classList.remove('active');
   rings[slot].classList.remove('show');
   rings[slot].querySelector('.dot').style.transform='translate(-50%,-50%)';
-
   if(cast){
-    const v=Math.hypot(st.v.x,st.v.y)>.2?st.v:{x:0,y:0};
+    const v=Math.hypot(st.v.x,st.v.y)>.2?st.v:{x:0,y:0};   // quick tap -> facing direction
     press(slot,v);
     release(slot);
-  }else{
-    input('c',{s:slot});
-  }
+  }else input('c',{s:slot});                                // nothing is cast, no mana, no cooldown
   refreshCancel();
 }
-
-function cancelAll(){
-  for(const slot of [...aims.keys()]) finishAim(slot,false);
-}
-
+function cancelAll(){ for(const slot of [...aims.keys()]) finishAim(slot,false); }
 function abortAll(){
   cancelAll();
-  for(const [slot] of [...held]){
-    held.delete(slot);
-    ctl[slot].classList.remove('active');
-    release(slot);
-  }
+  for(const [slot] of [...held]){ held.delete(slot); ctl[slot].classList.remove('active'); release(slot); }
 }
-
 function resetInput(){
-  resetPick();
+  resetLoadoutScroll();
   clearMove();
   input('m',mv);
   abortAll();
@@ -768,37 +623,16 @@ function resetInput(){
 
 function bind(name,h){
   const el=ctl[name];
-  el.onpointerdown=e=>{
-    if(editing){ editDown(e,name); return; }
-    if(mode==='battle') h.down(e);
-  };
-  el.onpointermove=e=>{
-    if(editing){ editMove(e); return; }
-    h.move(e);
-  };
-  el.onpointerup=e=>{
-    if(editing){ editUp(e); return; }
-    h.up(e,false);
-  };
-  el.onpointercancel=el.onlostpointercapture=e=>{
-    if(editing){ editUp(e); return; }
-    h.up(e,true);
-  };
+  el.onpointerdown=e=>{ if(editing){ editDown(e,name); return; } if(mode==='battle') h.down(e); };
+  el.onpointermove=e=>{ if(editing){ editMove(e); return; } h.move(e); };
+  el.onpointerup=e=>{ if(editing){ editUp(e); return; } h.up(e,false); };
+  el.onpointercancel=el.onlostpointercapture=e=>{ if(editing){ editUp(e); return; } h.up(e,true); };
 }
 
 bind('move',{
-  down(e){
-    if(movePid!==null) return;
-    movePid=e.pointerId;
-    ctl.move.setPointerCapture(e.pointerId);
-    moveUpdate(e);
-  },
+  down(e){ if(movePid!==null) return; movePid=e.pointerId; ctl.move.setPointerCapture(e.pointerId); moveUpdate(e); },
   move(e){ if(e.pointerId===movePid) moveUpdate(e); },
-  up(e){
-    if(e.pointerId!==movePid) return;
-    clearMove();
-    input('m',mv);
-  }
+  up(e){ if(e.pointerId!==movePid) return; clearMove(); input('m',mv); }
 });
 
 for(const slot of SLOTS){
@@ -809,17 +643,10 @@ for(const slot of SLOTS){
       e.preventDefault();
       ctl[slot].setPointerCapture(e.pointerId);
       ctl[slot].classList.add('active');
-
-      if(!info.aim){
-        held.set(slot,e.pointerId);
-        press(slot,{x:0,y:0});
-        return;
-      }
-
+      if(!info.aim){ held.set(slot,e.pointerId); press(slot,{x:0,y:0}); return; }
       const r=R[slot];
       const st={slot,id:e.pointerId,cx:r.cx,cy:r.cy,v:{x:0,y:0},hot:false,ringR:Math.max(r.d*1.25,64*G.u)};
       aims.set(slot,st);
-
       const ring=rings[slot];
       ring.style.setProperty('--color',info.color);
       ring.style.width=ring.style.height=st.ringR*2+'px';
@@ -829,94 +656,52 @@ for(const slot of SLOTS){
       ring.classList.add('show');
       refreshCancel();
       updateAim(st,e);
-      sendAim(st,true);
+      sendAim(st,true);                          // tells Godot to show the AimIndicator
     },
-    move(e){
-      const st=aims.get(slot);
-      if(st&&e.pointerId===st.id) updateAim(st,e);
-    },
+    move(e){ const st=aims.get(slot); if(st&&e.pointerId===st.id) updateAim(st,e); },
     up(e,cancelled){
       const st=aims.get(slot);
       if(st&&e.pointerId===st.id){
         if(!cancelled) updateAim(st,e);
-        finishAim(slot,!cancelled&&!st.hot);
+        finishAim(slot,!cancelled&&!st.hot);     // released on Cancel => cancelled
         return;
       }
-      if(held.get(slot)===e.pointerId){
-        held.delete(slot);
-        ctl[slot].classList.remove('active');
-        release(slot);
-      }
+      if(held.get(slot)===e.pointerId){ held.delete(slot); ctl[slot].classList.remove('active'); release(slot); }
     }
   });
 }
 
-bind('cancel',{down(){ cancelAll(); },move(){},up(){}});
+// Another finger pressing Cancel cancels every unfinished aim.
+bind('cancel',{ down(){ cancelAll(); }, move(){}, up(){} });
 
-/* Customize Controls */
+/* ============================ Customize Controls ============================ */
 let editing=false,sel=null,saved=null,edrag=null;
-
 function makeSlider(el,min,max,step,onChange){
   el.innerHTML='<div class="fill"></div><div class="thumb"></div>';
   const fill=el.firstChild,thumb=el.lastChild;
   let val=min,drag=null;
-
-  const paint=()=>{
-    const t=(val-min)/(max-min);
-    fill.style.width=t*100+'%';
-    thumb.style.left=t*100+'%';
-  };
-
-  el.onpointerdown=e=>{
-    drag={id:e.pointerId,x:toLocal(e.clientX,e.clientY).x,v:val};
-    el.setPointerCapture(e.pointerId);
-  };
-
+  const paint=()=>{ const t=(val-min)/(max-min); fill.style.width=t*100+'%'; thumb.style.left=t*100+'%'; };
+  el.onpointerdown=e=>{ drag={id:e.pointerId,x:toLocal(e.clientX,e.clientY).x,v:val}; el.setPointerCapture(e.pointerId); };
   el.onpointermove=e=>{
     if(!drag||e.pointerId!==drag.id) return;
     const dx=toLocal(e.clientX,e.clientY).x-drag.x;
     const v=Math.round(clamp(drag.v+dx/el.offsetWidth*(max-min),min,max)/step)*step;
-    if(v!==val){
-      val=v;
-      paint();
-      onChange(v);
-    }
+    if(v!==val){ val=v; paint(); onChange(v); }
   };
-
-  el.onpointerup=el.onpointercancel=e=>{
-    if(drag&&e.pointerId===drag.id) drag=null;
-  };
-
+  el.onpointerup=el.onpointercancel=e=>{ if(drag&&e.pointerId===drag.id) drag=null; };
   return {set(v){ val=v; paint(); }};
 }
-
-const slSize=makeSlider($('slSize'),36,240,2,v=>{
-  if(sel){
-    layout[sel].size=v;
-    $('vSize').textContent=v;
-    apply();
-  }
-});
-
-const slOp=makeSlider($('slOp'),.2,1,.05,v=>{
-  if(sel){
-    layout[sel].opacity=+v.toFixed(2);
-    $('vOp').textContent=Math.round(v*100)+'%';
-    apply();
-  }
-});
+const slSize=makeSlider($('slSize'),36,240,2,v=>{ if(sel){ layout[sel].size=v; $('vSize').textContent=v; apply(); } });
+const slOp=makeSlider($('slOp'),.2,1,.05,v=>{ if(sel){ layout[sel].opacity=+v.toFixed(2); $('vOp').textContent=Math.round(v*100)+'%'; apply(); } });
 
 function selectCtl(n){
   sel=n;
   for(const c of CONTROLS) ctl[c].classList.toggle('sel',c===n);
   $('selName').textContent=n;
-  slSize.set(layout[n].size);
-  $('vSize').textContent=layout[n].size;
-  slOp.set(layout[n].opacity);
-  $('vOp').textContent=Math.round(layout[n].opacity*100)+'%';
+  slSize.set(layout[n].size);   $('vSize').textContent=layout[n].size;
+  slOp.set(layout[n].opacity);  $('vOp').textContent=Math.round(layout[n].opacity*100)+'%';
   placePanels();
 }
-
 function editDown(e,n){
   if(edrag) return;
   selectCtl(n);
@@ -924,7 +709,6 @@ function editDown(e,n){
   edrag={id:e.pointerId,n,ox:p.x-R[n].cx,oy:p.y-R[n].cy};
   ctl[n].setPointerCapture(e.pointerId);
 }
-
 function editMove(e){
   if(!edrag||e.pointerId!==edrag.id) return;
   const n=edrag.n,p=toLocal(e.clientX,e.clientY),b=bounds(),h=R[n].d/2;
@@ -933,10 +717,7 @@ function editMove(e){
   layout[n].y=cy/G.LH*100;
   apply();
 }
-
-function editUp(e){
-  if(edrag&&e.pointerId===edrag.id) edrag=null;
-}
+function editUp(e){ if(edrag&&e.pointerId===edrag.id) edrag=null; }
 
 function setEditing(on){
   abortAll();
@@ -944,83 +725,51 @@ function setEditing(on){
   document.body.classList.toggle('editing',on);
   $('settingsPanel').hidden=true;
   $('editPanel').hidden=!on;
-
-  if(on){
-    saved=clone(layout);
-    selectCtl(sel||'move');
-  }else{
-    sel=null;
-    for(const c of CONTROLS) ctl[c].classList.remove('sel');
-  }
-
+  if(on){ saved=clone(layout); selectCtl(sel||'move'); }
+  else{ sel=null; for(const c of CONTROLS) ctl[c].classList.remove('sel'); }
   refreshCancel();
   updateOverlay();
   apply();
 }
-
 $('sCustom').onclick=()=>setEditing(true);
 $('eSave').onclick=()=>{
   try{ localStorage.setItem(LS_LAYOUT,JSON.stringify(layout)); }catch{}
   saved=clone(layout);
-  const b=$('eSave');
-  b.textContent='Saved ✓';
-  setTimeout(()=>b.textContent='Save',900);
+  const b=$('eSave'); b.textContent='Saved ✓'; setTimeout(()=>b.textContent='Save',900);
 };
-$('eReset').onclick=()=>{
-  layout=clone(DEFAULT_LAYOUT);
-  apply();
-  if(sel) selectCtl(sel);
-};
-$('eExit').onclick=()=>{
-  layout=clone(saved);
-  setEditing(false);
-};
+$('eReset').onclick=()=>{ layout=clone(DEFAULT_LAYOUT); apply(); if(sel) selectCtl(sel); };
+$('eExit').onclick=()=>{ layout=clone(saved); setEditing(false); };
 
-$('gear').onclick=()=>{
-  if(editing) return;
-  resetInput();
-  $('settingsPanel').hidden=!$('settingsPanel').hidden;
-  placePanels();
-};
-
+/* ============================ Settings + panel placement ============================ */
+$('gear').onclick=()=>{ if(editing) return; resetInput(); $('settingsPanel').hidden=!$('settingsPanel').hidden; placePanels(); };
 $('sClose').onclick=()=>{ $('settingsPanel').hidden=true; };
-
 $('sFlip').onclick=()=>{
   flip=!flip;
   try{ localStorage.setItem(LS_FLIP,flip?'1':'0'); }catch{}
   resetInput();
   apply();
-  updateScrollHint();
 };
-
 function placePanels(){
   const b=bounds(),sp=$('settingsPanel'),ep=$('editPanel');
   sp.style.width=Math.min(280,G.LW-20)+'px';
   sp.style.left=(b.ins.l+6)+'px';
   sp.style.top=(b.ins.t+44)+'px';
-
   const w=Math.min(330,G.LW-20);
   ep.style.width=w+'px';
   ep.style.left=((G.LW-w)/2)+'px';
+  // keep the panel away from the control being edited
   const top=!sel||R[sel].cy>G.LH/2;
-
-  if(top){
-    ep.style.top=(b.minY+4)+'px';
-    ep.style.bottom='auto';
-  }else{
-    ep.style.bottom=(G.LH-b.maxY+4)+'px';
-    ep.style.top='auto';
-  }
+  if(top){ ep.style.top=(b.minY+4)+'px'; ep.style.bottom='auto'; }
+  else{ ep.style.bottom=(G.LH-b.maxY+4)+'px'; ep.style.top='auto'; }
 }
 
+/* ============================ Resize / lifecycle ============================ */
 function onResize(){
   const before=G.rot;
-  resetPick();
+  resetLoadoutScroll();
   apply();
-  updateScrollHint();
-  if(G.rot!==before) resetInput();
+  if(G.rot!==before) resetInput();   // coordinates changed under the fingers
 }
-
 addEventListener('resize',onResize);
 addEventListener('orientationchange',()=>setTimeout(onResize,250));
 if(window.visualViewport) visualViewport.addEventListener('resize',onResize);
@@ -1028,20 +777,18 @@ addEventListener('blur',resetInput);
 addEventListener('pagehide',resetInput);
 document.addEventListener('visibilitychange',()=>{ if(document.hidden) resetInput(); });
 
+/* ============================ Stop scroll / zoom / menus ============================ */
 document.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
 document.addEventListener('gesturestart',e=>e.preventDefault());
 document.addEventListener('contextmenu',e=>e.preventDefault());
 
-renderSkills(null);
+/* ============================ Init ============================ */
+renderSkills(null);       // preview buttons until the game sends the real loadout
 apply();
 refreshCancel();
 updateOverlay();
-
 const qp=new URLSearchParams(location.search).get('player');
-if(qp==='1'||qp==='2'){
-  setPlayer(Number(qp));
-  connect();
-}
+if(qp==='1'||qp==='2'){ setPlayer(Number(qp)); connect(); }
 </script>
 </body>
 </html>
