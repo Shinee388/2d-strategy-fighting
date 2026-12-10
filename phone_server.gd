@@ -2,10 +2,16 @@ extends Node
 
 signal player_connected(player_id: int)
 signal player_disconnected(player_id: int)
+# Утаснаас ирсэн сонголтын мессеж ("ready"). Selection scene сонсоно.
+signal selection_message(player_id: int, msg: Dictionary)
 
 const HTTP_PORT := 8080
 const WS_PORT := 8081
 const TIMEOUT_MS := 2000
+
+# Утасны дэлгэцийн горим (Godot шийднэ): "lobby", "selection", "battle"
+const SELECTION_MESSAGES: Array[String] = ["ready"]
+const SLOT_ORDER: Array[String] = ["style", "skill1", "skill2", "skill3", "mobility"]
 
 var _http := TCPServer.new()
 var _server := TCPServer.new()
@@ -16,6 +22,10 @@ var _controllers: Dictionary = {}
 
 var _html: String
 var _next_peer_id: int = 0
+
+var _mode: String = "battle"
+var _skill_lists: Dictionary = {}        # {player_id: Array} battle товчнууд
+var _selection_states: Dictionary = {}   # {player_id: Dictionary} сүүлд илгээсэн selection төлөв
 
 
 func _ready() -> void:
@@ -180,6 +190,11 @@ func _handle_message(
 	if player_id == 0:
 		return
 
+	# Сонголтын мессеж: тулааны controller руу биш, Selection scene рүү
+	if str(msg.get("t", "")) in SELECTION_MESSAGES:
+		selection_message.emit(player_id, msg)
+		return
+
 	var controller = _controllers.get(player_id)
 
 	if is_instance_valid(controller):
@@ -189,10 +204,7 @@ func _handle_message(
 func _join_player(peer_id: int, player_id: int) -> void:
 	var data: Dictionary = _peers[peer_id]
 	var socket: WebSocketPeer = data["socket"]
-	
-	if _skill_lists.has(player_id):
-		_send_to_player(player_id, {"t": "loadout", "skills": _skill_lists[player_id]})
-	
+
 	if data["player"] != 0:
 		return
 
@@ -216,6 +228,9 @@ func _join_player(peer_id: int, player_id: int) -> void:
 		"id": player_id
 	}))
 
+	# Дахин холбогдсон утсанд одоогийн горим, сонголтын төлөвийг сэргээнэ
+	_send_state(player_id)
+
 	player_connected.emit(player_id)
 
 
@@ -234,6 +249,8 @@ func _remove_peer(peer_id: int) -> void:
 		controller.release_all()
 
 	player_disconnected.emit(player_id)
+
+
 func get_local_ip() -> String:
 	for address in IP.get_local_addresses():
 
@@ -270,17 +287,54 @@ func get_controller_url(player_id: int) -> String:
 func is_running() -> bool:
 	return _http.is_listening() and _server.is_listening()
 
-const SLOT_ORDER: Array[String] = ["style", "skill1", "skill2", "skill3", "mobility"]
-const ELEMENT_LOOK := {
-	"fire": {"icon": "🔥", "color": "#f27b52"},
-	"water": {"icon": "💧", "color": "#63aaff"},
-	"wind": {"icon": "🌪️", "color": "#69cba0"},
-	"earth": {"icon": "🪨", "color": "#c9a46b"},
-	"lightning": {"icon": "⚡", "color": "#e3c35b"},
-}
 
-var _skill_lists: Dictionary = {}   # {player_id: Array}
+# ---------------- Горим, сонголт ----------------
 
+func get_mode() -> String:
+	return _mode
+
+
+# Утасны дэлгэцийг солино: "lobby", "selection", "battle". Холболт дахин үүсэхгүй.
+func set_mode(new_mode: String) -> void:
+	_mode = new_mode
+	if new_mode != "selection":
+		_selection_states.clear()
+	for player_id in [1, 2]:
+		if is_player_connected(player_id):
+			_send_state(player_id)
+
+
+func clear_selection_states() -> void:
+	_selection_states.clear()
+
+
+# state: {"t": "selection", "loadout": {slot: id}, "locked": bool, "rules": {...}}
+func send_selection_state(player_id: int, state: Dictionary) -> void:
+	_selection_states[player_id] = state
+	send_to_player(player_id, state)
+
+
+func send_to_player(player_id: int, message: Dictionary) -> void:
+	for data in _peers.values():
+		var socket: WebSocketPeer = data["socket"]
+		if data["player"] == player_id \
+		and socket.get_ready_state() == WebSocketPeer.STATE_OPEN:
+			socket.send_text(JSON.stringify(message))
+
+
+func _send_state(player_id: int) -> void:
+	send_to_player(player_id, {"t": "mode", "m": _mode})
+
+	if _mode == "battle" and _skill_lists.has(player_id):
+		send_to_player(player_id, {"t": "loadout", "skills": _skill_lists[player_id]})
+
+	if _mode == "selection":
+		send_to_player(player_id, {"t": "catalog", "skills": SkillCatalog.phone_catalog()})
+		if _selection_states.has(player_id):
+			send_to_player(player_id, _selection_states[player_id])
+
+
+# ---------------- Тулааны товчнууд ----------------
 
 # loadout: {"style": "res://...tscn", "skill1": "res://...tscn", ...}
 func send_loadout(player_id: int, loadout: Dictionary) -> void:
@@ -289,28 +343,15 @@ func send_loadout(player_id: int, loadout: Dictionary) -> void:
 		if loadout.has(slot):
 			list.append(_describe_skill(slot, str(loadout[slot])))
 	_skill_lists[player_id] = list
-	_send_to_player(player_id, {"t": "loadout", "skills": list})
+	send_to_player(player_id, {"t": "loadout", "skills": list})
 
 
 func _describe_skill(slot: String, path: String) -> Dictionary:
-	var element := ""
-	for key in ELEMENT_LOOK:
-		if key in path.to_lower():
-			element = key
-			break
-	var look: Dictionary = ELEMENT_LOOK.get(element, {"icon": "✦", "color": "#cccccc"})
+	var entry := SkillCatalog.entry_by_path(path)
+	var element: String = entry.get("element", "")
 	return {
 		"slot": slot,
-		"name": path.get_file().get_basename().capitalize(),
-		"icon": "👊" if slot == "style" else look["icon"],
-		"color": look["color"],
+		"name": SkillCatalog.name_of(path),
+		"color": SkillCatalog.color_of(element),
 		"aim": slot != "style",
 	}
-
-
-func _send_to_player(player_id: int, message: Dictionary) -> void:
-	for data in _peers.values():
-		var socket: WebSocketPeer = data["socket"]
-		if data["player"] == player_id \
-		and socket.get_ready_state() == WebSocketPeer.STATE_OPEN:
-			socket.send_text(JSON.stringify(message))

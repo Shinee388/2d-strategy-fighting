@@ -1,117 +1,12 @@
-[gd_scene format=3 uid="uid://bisgoqd06l6hu"]
+[gd_scene format=3 uid="uid://b027nhyol84qj"]
 
-[ext_resource type="Script" uid="uid://6vrnnmn86civ" path="res://selection/selection.gd" id="1_4ubhv"]
+[ext_resource type="Script" uid="uid://6vrnnmn86civ" path="res://selection/selection.gd" id="1_sel"]
 
-[sub_resource type="LabelSettings" id="LabelSettings_4kxuq"]
-
-[sub_resource type="LabelSettings" id="LabelSettings_k6x3b"]
-font_size = 37
-
-[sub_resource type="LabelSettings" id="LabelSettings_mm1bc"]
-
-[node name="Selection" type="Control" unique_id=781903235]
+[node name="Selection" type="Control" unique_id=514352888]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-script = ExtResource("1_4ubhv")
-
-[node name="MarginContainer" type="MarginContainer" parent="." unique_id=397102644]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-
-[node name="mainLayout" type="HBoxContainer" parent="MarginContainer" unique_id=2112976540]
-layout_mode = 2
-
-[node name="Available" type="PanelContainer" parent="MarginContainer/mainLayout" unique_id=1017007291]
-custom_minimum_size = Vector2(10, 0)
-layout_mode = 2
-size_flags_horizontal = 3
-size_flags_stretch_ratio = 3.0
-
-[node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer/mainLayout/Available" unique_id=1124055305]
-layout_mode = 2
-
-[node name="Label" type="Label" parent="MarginContainer/mainLayout/Available/VBoxContainer" unique_id=1254290452]
-layout_mode = 2
-label_settings = SubResource("LabelSettings_4kxuq")
-
-[node name="ScrollContainer" type="ScrollContainer" parent="MarginContainer/mainLayout/Available/VBoxContainer" unique_id=844217247]
-layout_mode = 2
-size_flags_vertical = 3
-
-[node name="GridContainer" type="GridContainer" parent="MarginContainer/mainLayout/Available/VBoxContainer/ScrollContainer" unique_id=187538477]
-layout_mode = 2
-
-[node name="Ladout" type="PanelContainer" parent="MarginContainer/mainLayout" unique_id=95140086]
-layout_mode = 2
-size_flags_horizontal = 3
-
-[node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer/mainLayout/Ladout" unique_id=1479176481]
-layout_mode = 2
-
-[node name="Label" type="Label" parent="MarginContainer/mainLayout/Ladout/VBoxContainer" unique_id=807820182]
-layout_mode = 2
-text = "Ladout "
-label_settings = SubResource("LabelSettings_k6x3b")
-horizontal_alignment = 1
-
-[node name="Label2" type="Label" parent="MarginContainer/mainLayout/Ladout/VBoxContainer" unique_id=1845721440]
-layout_mode = 2
-text = "Skills"
-
-[node name="GridContainer" type="GridContainer" parent="MarginContainer/mainLayout/Ladout/VBoxContainer" unique_id=681575687]
-layout_mode = 2
-size_flags_vertical = 3
-columns = 3
-
-[node name="HBoxContainer2" type="HBoxContainer" parent="MarginContainer/mainLayout/Ladout/VBoxContainer" unique_id=930733118]
-layout_mode = 2
-size_flags_vertical = 3
-
-[node name="VBoxContainer" type="VBoxContainer" parent="MarginContainer/mainLayout/Ladout/VBoxContainer/HBoxContainer2" unique_id=263179088]
-layout_mode = 2
-size_flags_horizontal = 3
-
-[node name="Label3" type="Label" parent="MarginContainer/mainLayout/Ladout/VBoxContainer/HBoxContainer2/VBoxContainer" unique_id=2047185702]
-layout_mode = 2
-text = "Mobility"
-label_settings = SubResource("LabelSettings_mm1bc")
-horizontal_alignment = 3
-
-[node name="GridContainer" type="GridContainer" parent="MarginContainer/mainLayout/Ladout/VBoxContainer/HBoxContainer2/VBoxContainer" unique_id=152593950]
-layout_mode = 2
-
-[node name="VBoxContainer2" type="VBoxContainer" parent="MarginContainer/mainLayout/Ladout/VBoxContainer/HBoxContainer2" unique_id=782105269]
-layout_mode = 2
-size_flags_horizontal = 3
-
-[node name="Label4" type="Label" parent="MarginContainer/mainLayout/Ladout/VBoxContainer/HBoxContainer2/VBoxContainer2" unique_id=1504059342]
-layout_mode = 2
-text = "Style"
-horizontal_alignment = 3
-
-[node name="GridContainer" type="GridContainer" parent="MarginContainer/mainLayout/Ladout/VBoxContainer/HBoxContainer2/VBoxContainer2" unique_id=1044968109]
-layout_mode = 2
-
-[node name="Control" type="Control" parent="MarginContainer/mainLayout/Ladout/VBoxContainer" unique_id=272049986]
-layout_mode = 2
-size_flags_vertical = 3
-
-[node name="VBoxContainer2" type="VBoxContainer" parent="MarginContainer/mainLayout/Ladout/VBoxContainer" unique_id=180360852]
-layout_mode = 2
-
-[node name="Button" type="Button" parent="MarginContainer/mainLayout/Ladout/VBoxContainer/VBoxContainer2" unique_id=2123953030]
-layout_mode = 2
-size_flags_vertical = 6
-text = "START"
-
-[node name="Button2" type="Button" parent="MarginContainer/mainLayout/Ladout/VBoxContainer/VBoxContainer2" unique_id=2108905594]
-layout_mode = 2
-text = "BACK"
+script = ExtResource("1_sel")
