@@ -4,19 +4,21 @@
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_4kxuq"]
 
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_j412c"]
-albedo_color = Color(1, 0.27450982, 0.22745098, 1)
+[sub_resource type="Gradient" id="Gradient_2ppna"]
+offsets = PackedFloat32Array(0.9285714, 1)
+colors = PackedColorArray(1, 1, 1, 1, 1, 1, 1, 0)
 
-[sub_resource type="SphereMesh" id="SphereMesh_5l66u"]
-material = SubResource("StandardMaterial3D_j412c")
-
-[sub_resource type="MeshTexture" id="MeshTexture_mm1bc"]
-mesh = SubResource("SphereMesh_5l66u")
-image_size = Vector2(20, 20)
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_xn740"]
+gradient = SubResource("Gradient_2ppna")
+width = 16
+height = 16
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
 
 [sub_resource type="Gradient" id="Gradient_j412c"]
-offsets = PackedFloat32Array(0.3525641, 1)
-colors = PackedColorArray(1, 1, 1, 1, 0, 0, 0, 1)
+offsets = PackedFloat32Array(0, 0.42948717, 1)
+colors = PackedColorArray(1, 0.8509804, 0.09411765, 1, 0.87058824, 0.14509805, 0.05882353, 1, 0, 0, 0, 1)
 
 [sub_resource type="GradientTexture1D" id="GradientTexture1D_5l66u"]
 gradient = SubResource("Gradient_j412c")
@@ -33,11 +35,10 @@ initial_velocity_min = 94.93
 initial_velocity_max = 272.15
 gravity = Vector3(0, 0, 0)
 scale_over_velocity_max = 96.09
-color = Color(0.84705883, 0.3764706, 0.09019608, 1)
 color_ramp = SubResource("GradientTexture1D_5l66u")
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_mti6b"]
-albedo_color = Color(1, 0.30980393, 0.1254902, 1)
+albedo_color = Color(1, 0.29411766, 0.1254902, 1)
 
 [sub_resource type="SphereMesh" id="SphereMesh_4kxuq"]
 material = SubResource("StandardMaterial3D_mti6b")
@@ -60,28 +61,27 @@ script = ExtResource("1_2ppna")
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1231322889]
 shape = SubResource("CircleShape2D_4kxuq")
 
-[node name="visual" type="Node2D" parent="." unique_id=1943787408]
-
-[node name="GPUParticles2D" type="GPUParticles2D" parent="visual" unique_id=1559641727]
+[node name="GPUParticles2D" type="GPUParticles2D" parent="." unique_id=193543042]
+position = Vector2(0, -1)
 scale = Vector2(0.95999986, 1)
 amount = 18
 amount_ratio = 0.856
-texture = SubResource("MeshTexture_mm1bc")
+texture = SubResource("GradientTexture2D_xn740")
 lifetime = 0.11
 local_coords = true
 process_material = SubResource("ParticleProcessMaterial_5l66u")
 
-[node name="MeshInstance2D" type="MeshInstance2D" parent="visual" unique_id=491441100]
-modulate = Color(0.90588236, 0.3529412, 0, 1)
+[node name="MeshInstance2D" type="MeshInstance2D" parent="." unique_id=1017432576]
+modulate = Color(0.90588236, 0.078431375, 0, 1)
 mesh = SubResource("SphereMesh_4kxuq")
 texture = SubResource("CanvasTexture_i51s7")
 
-[node name="MeshInstance2D2" type="MeshInstance2D" parent="visual" unique_id=129127080]
+[node name="MeshInstance2D2" type="MeshInstance2D" parent="." unique_id=574089000]
 modulate = Color(1, 0.63529414, 0.14901961, 1)
 position = Vector2(1, 0)
 mesh = SubResource("SphereMesh_mti6b")
 
-[node name="MeshInstance2D3" type="MeshInstance2D" parent="visual" unique_id=1795610714]
+[node name="MeshInstance2D3" type="MeshInstance2D" parent="." unique_id=481233723]
 modulate = Color(1, 1, 0.7647059, 1)
 position = Vector2(2, 0)
 mesh = SubResource("SphereMesh_mm1bc")

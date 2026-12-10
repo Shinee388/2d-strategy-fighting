@@ -24,24 +24,6 @@ polygon = PackedVector2Array(2.5000014, -5.021917, 54.500034, -17.34844, 71.5000
 
 [node name="visual" type="Node2D" parent="." unique_id=361786361]
 
-[node name="GPUParticles2D" type="GPUParticles2D" parent="visual" unique_id=226035740]
-position = Vector2(28.500017, -13.2396)
-rotation = -0.24529976
-amount = 60
-texture = SubResource("MeshTexture_4kxuq")
-lifetime = 0.31
-local_coords = true
-process_material = SubResource("ParticleProcessMaterial_62yky")
-
-[node name="GPUParticles2D2" type="GPUParticles2D" parent="visual" unique_id=737666754]
-position = Vector2(28.500015, 15.065748)
-rotation = 0.25478095
-amount = 60
-texture = SubResource("MeshTexture_4kxuq")
-lifetime = 0.31
-local_coords = true
-process_material = SubResource("ParticleProcessMaterial_62yky")
-
 [node name="Polygon2D" type="Polygon2D" parent="visual" unique_id=1236077158]
 color = Color(1, 0.105882354, 0.05882353, 1)
 polygon = PackedVector2Array(3.000002, -5.021917, 4.500003, -0.4565379, 2.5000014, 3.6523032, 55.000034, 17.804977, 71.500046, 0.4565379, 54.500034, -17.34844)
@@ -53,5 +35,15 @@ polygon = PackedVector2Array(5.000003, -4.565379, 53.50003, -13.239599, 66.00004
 [node name="Polygon2D3" type="Polygon2D" parent="visual" unique_id=1635021696]
 color = Color(1, 0.81960785, 0.105882354, 1)
 polygon = PackedVector2Array(7.5000043, -2.7392273, 53.00003, -9.130758, 62.00004, -0.4565379, 54.00003, 10.500372, 7.5000043, 2.2826896, 9.000006, -0.4565379)
+
+[node name="GPUParticles2D2" type="GPUParticles2D" parent="visual" unique_id=737666754]
+position = Vector2(36.50002, 1.3696136)
+rotation = -0.011300951
+amount = 60
+texture = SubResource("MeshTexture_4kxuq")
+lifetime = 0.31
+preprocess = 0.5
+local_coords = true
+process_material = SubResource("ParticleProcessMaterial_62yky")
 
 [node name="AnimationPlayer" type="AnimationPlayer" parent="." unique_id=1400991173]
