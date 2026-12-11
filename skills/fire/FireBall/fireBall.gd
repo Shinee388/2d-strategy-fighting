@@ -87,7 +87,14 @@ func _drop_fire_zone(pos: Vector2) -> void:
 func _on_body_entered(body: Node2D) -> void:
 	if body == caster:
 		return
-	if "element" in body:   # чулуун хана гэх мэт элементтэй объект
+	if "element" in body:
+		if body.get("kind") == &"wall":
+			if body.has_method("take_hit"):
+				body.take_hit(
+					damage,
+					&"fire",
+					caster
+				)
 		Elements.react(self, body)
 		return
 	if body.has_method("take_hit"):

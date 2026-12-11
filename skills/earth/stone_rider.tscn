@@ -1,14 +1,21 @@
 [gd_scene format=3 uid="uid://bh3u117bwd8e5"]
 
+[ext_resource type="Script" uid="uid://cjljc0uhpdcpp" path="res://skills/earth/stone_rider.gd" id="1_0jjtv"]
+[ext_resource type="Script" uid="uid://bpfpk7nnquvkv" path="res://skills/earth/trail.gd" id="2_ysnv0"]
+
 [node name="StoneRider" type="Area2D" unique_id=942758367]
+script = ExtResource("1_0jjtv")
 
 [node name="hitbox" type="CollisionPolygon2D" parent="." unique_id=91995737]
+position = Vector2(-65.899994, -23.099998)
 polygon = PackedVector2Array(13, 32, 32, -1, 85, -6, 113, 7, 120, 37, 89, 57, 35, 56)
 
 [node name="trail" type="StaticBody2D" parent="." unique_id=582311533]
 visible = false
+position = Vector2(-73, -20)
 collision_layer = 0
 collision_mask = 0
+script = ExtResource("2_ysnv0")
 
 [node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="trail" unique_id=2011307338]
 polygon = PackedVector2Array(-42, 9, -3, 1, 25, 12, 28, 45, -2, 58, -39, 47)
@@ -31,6 +38,7 @@ width = 4.0
 default_color = Color(0.3764706, 0.3137255, 0.22745098, 1)
 
 [node name="visual" type="Node2D" parent="." unique_id=1740679605]
+position = Vector2(-65.899994, -23.099998)
 
 [node name="rock1" type="Polygon2D" parent="visual" unique_id=19292306]
 scale = Vector2(1.7599999, 1.6000001)

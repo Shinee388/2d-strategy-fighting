@@ -26,6 +26,7 @@ gravity = Vector3(0, -1, 0)
 
 [node name="firestream" type="Area2D" unique_id=652854986]
 scale = Vector2(4, 4.38)
+collision_mask = 65
 script = ExtResource("1_gpf5t")
 
 [node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="." unique_id=1783304984]

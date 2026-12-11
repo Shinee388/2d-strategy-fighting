@@ -77,6 +77,28 @@ const ENTRIES := [
 		"path": "res://skills/lightning/lightning_shift.tscn",
 		"effects": ["Teleports through walls", "Shocks you on water"],
 	},
+	{
+	"name": "Stone Shield",
+	"element": "Earth",
+	"type": "skill",
+	"path": "res://skills/earth/stone_shield.tscn",
+	"effects": [
+			"Creates a large protective stone",
+			"Cast again nearby to launch it",
+			"Blocks attacks and movement",
+		],
+	},
+	{
+	"name": "Stone Rider",
+	"element": "Earth",
+	"type": "mobility",
+	"path": "res://skills/earth/stone_rider.tscn",
+	"effects": [
+			"Rides a stone forward",
+			"Leaves a stone wall behind",
+			"Press again to stop",
+		],
+	},
 ]
 
 static var _info_cache: Dictionary = {}

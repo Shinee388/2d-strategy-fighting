@@ -33,6 +33,7 @@ gravity = Vector3(0, 98, 0)
 color_ramp = SubResource("GradientTexture1D_mm1bc")
 
 [node name="BlastDash" type="Area2D" unique_id=116297134]
+collision_mask = 65
 script = ExtResource("1_dash")
 
 [node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="." unique_id=747498090]

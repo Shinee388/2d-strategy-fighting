@@ -190,3 +190,11 @@ func reset_state() -> void:
 	busy = false
 	holding = false
 	lunge_velocity = Vector2.ZERO
+	
+
+func cast_mana() -> float:
+	return mana_spend
+
+
+func cast_cooldown() -> float:
+	return cooldown
