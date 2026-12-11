@@ -29,14 +29,23 @@ script = ExtResource("1_dk78b")
 [node name="map" type="Node2D" parent="." unique_id=1626747692]
 
 [node name="Polygon2D" type="Polygon2D" parent="map" unique_id=1832419351]
-position = Vector2(39, -41)
+position = Vector2(-71, -51)
+scale = Vector2(1.12, 1.3600004)
 color = Color(0.16078432, 0.18431373, 0.21176471, 1)
 polygon = PackedVector2Array(244, 209, 1551, 203, 1766, 292, 1769, 626, 1597, 734, 225, 739, 59, 623, 62, 311)
 
 [node name="StaticBody2D" type="StaticBody2D" parent="map" unique_id=2091657489]
+position = Vector2(-110, -10)
+scale = Vector2(1.12, 1.3600004)
 
 [node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="map/StaticBody2D" unique_id=479464814]
 polygon = PackedVector2Array(1596, 164, 1799, 242, 1812, 579, 1636, 701, 260, 701, 99, 579, 94, 270, 270, 172, 1569, 114, 278, 117, 44, 245, 29, 579, 238, 752, 1648, 752, 1864, 603, 1839, 230, 1618, 114, 263, 177)
+
+[node name="Line2D" type="Line2D" parent="map" unique_id=663757262]
+position = Vector2(-110, -10)
+scale = Vector2(1.12, 1.3600004)
+points = PackedVector2Array(282, 167, 1592, 165, 1806, 254, 1803, 583, 1641, 694, 265, 694, 94, 584, 101, 271, 281, 167)
+default_color = Color(0.3267878, 0.37053093, 0.41977736, 1)
 
 [node name="zonemanager" type="Node2D" parent="map" unique_id=2067369168]
 script = ExtResource("2_em8bs")
@@ -45,11 +54,8 @@ script = ExtResource("2_em8bs")
 
 [node name="WaterVisuals" type="CanvasGroup" parent="map/zonemanager" unique_id=1406355240]
 
-[node name="Line2D" type="Line2D" parent="map" unique_id=663757262]
-points = PackedVector2Array(282, 167, 1592, 165, 1806, 254, 1803, 583, 1641, 694, 265, 694, 94, 584, 101, 271, 281, 167)
-default_color = Color(0.3267878, 0.37053093, 0.41977736, 1)
-
 [node name="players" type="Node2D" parent="." unique_id=1987761873]
+position = Vector2(-23, 181)
 
 [node name="player1" parent="players" unique_id=2003875385 instance=ExtResource("1_80nbo")]
 position = Vector2(310, 411)
@@ -70,6 +76,8 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
 
 [node name="TopContainer" type="MarginContainer" parent="HUD/ArenaHUD" unique_id=409783039]
 layout_mode = 1

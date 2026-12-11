@@ -1,0 +1,26 @@
+[gd_scene format=3 uid="uid://bh3u117bwd8e5"]
+
+[node name="StoneRider" type="Area2D" unique_id=942758367]
+
+[node name="Node2D" type="Node2D" parent="." unique_id=1740679605]
+
+[node name="rock2" type="Polygon2D" parent="Node2D" unique_id=169735547]
+position = Vector2(17, -4)
+color = Color(0.64705884, 0.5568628, 0.4392157, 1)
+polygon = PackedVector2Array(-55, 15, -21, 6, 6, 17, 6, 48, -19, 60, -53, 52)
+
+[node name="Line2D" type="Line2D" parent="Node2D/rock2" unique_id=1256372632]
+position = Vector2(-18, 4)
+points = PackedVector2Array(-4, 3, 24, 13, 28, 43, -1, 56, -36, 46, -38, 11, -3, 3)
+width = 4.0
+default_color = Color(0.3764706, 0.3137255, 0.22745098, 1)
+
+[node name="rock1" type="Polygon2D" parent="Node2D" unique_id=19292306]
+scale = Vector2(1.7599999, 1.6000001)
+color = Color(0.64705884, 0.5568628, 0.4392157, 1)
+polygon = PackedVector2Array(9, 20, 18, 1, 47, -2, 63, 6, 66, 22, 50, 33, 21, 33)
+
+[node name="Line2D" type="Line2D" parent="Node2D/rock1" unique_id=606656627]
+points = PackedVector2Array(18, 1, 47, -2, 63, 6, 66, 22, 50, 33, 21, 33, 9, 20, 19.886366, 0)
+width = 4.0
+default_color = Color(0.37532073, 0.31201938, 0.22875983, 1)
