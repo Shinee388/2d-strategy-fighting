@@ -2,15 +2,15 @@ extends BaseSkill
 
 @export_group("Movement")
 @export var ride_speed: float = 480.0
-@export var duration: float = 0.8
+@export var duration: float = 4.0
 @export var max_height: float = 25.0
+@export var turn_speed_deg: float = 720.0
 
 @export_group("Trail")
 @export var trail_spacing: float = 45.0
 @export var trail_offset: float = 85.0
 @export var trail_duration: float = 20.0
 @export var trail_wall_height: float = 15.0
-
 var _ride_id: int = 0
 
 @onready var visual: Node2D = $visual
@@ -41,24 +41,28 @@ func _ready() -> void:
 		"CollisionPolygon2D"
 	).disabled = true
 
-
 func use(dir: Vector2) -> void:
-	if dir.is_zero_approx():
-		return
-
 	_ride_id += 1
 	var ride_id := _ride_id
 
 	busy = true
 
-	var heading := dir.normalized()
+	var heading: Vector2 = caster.move_input.normalized()
+
+	if heading.is_zero_approx():
+		heading = caster.last_direction.normalized()
 
 	var elapsed := 0.0
 	var travelled := 0.0
-	var next_drop := 0.0
 
-	var origin: Vector2 = caster.global_position
-	var last_pos := origin
+	var last_pos: Vector2 = caster.global_position
+
+	var pending: Array[Dictionary] = [
+		{
+			"pos": last_pos,
+			"dir": heading
+		}
+	]
 
 	global_rotation = heading.angle()
 
@@ -70,13 +74,30 @@ func use(dir: Vector2) -> void:
 			return
 
 		var delta := get_physics_process_delta_time()
-
 		elapsed += delta
+
+		# Movement joystick-оор чиглэл удирдана
+		var want: Vector2 = caster.move_input.normalized()
+
+		if not want.is_zero_approx():
+			var step := deg_to_rad(turn_speed_deg) * delta
+
+			heading = heading.rotated(
+				clampf(
+					angle_difference(
+						heading.angle(),
+						want.angle()
+					),
+					-step,
+					step
+				)
+			)
+
+		global_rotation = heading.angle()
 
 		var progress := clampf(
 			elapsed / duration,
-			0.0,
-			1.0
+			0.0, 1.0
 		)
 
 		var height := sin(progress * PI) * max_height
@@ -91,24 +112,43 @@ func use(dir: Vector2) -> void:
 			return
 
 		var pos: Vector2 = caster.global_position
+		var distance := last_pos.distance_to(pos)
 
-		travelled += pos.distance_to(last_pos)
+		# Бодитоор явсан замыг хадгална
+		if distance > 0.001:
+			var segment_dir := (pos - last_pos).normalized()
+
+			travelled += distance
+
+			while travelled >= trail_spacing:
+				travelled -= trail_spacing
+
+				pending.append({
+					"pos": pos - segment_dir * travelled,
+					"dir": segment_dir
+				})
+
 		last_pos = pos
 
-		# Fighter хананаас холдсон үед үлдээнэ
-		while travelled >= next_drop + trail_offset:
-			var drop_pos := origin + heading * next_drop
+		# Fighter хангалттай холдсон үед чулуу үлдээнэ
+		while not pending.is_empty():
+			var point: Vector2 = pending[0]["pos"]
 
-			_drop_stone(drop_pos, heading)
+			if point.distance_to(pos) < trail_offset:
+				break
 
-			next_drop += trail_spacing
+			var data: Dictionary = pending.pop_front()
+
+			_drop_stone(
+				data["pos"],
+				data["dir"]
+			)
 
 		if _hit_wall(heading):
 			break
 
 	_end()
 	busy = false
-
 
 # ---------------- Trail ----------------
 

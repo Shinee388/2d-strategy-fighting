@@ -30,9 +30,13 @@ var _push_age: float = 0.0
 var _ending: bool = false
 
 @onready var wall: StaticBody2D = $wall
-@onready var wall_shape: CollisionShape2D = $wall/CollisionShape2D
-@onready var hitbox: CollisionShape2D = $hitbox
-@onready var visual: Node2D = $visual
+
+@onready var wall_shape: CollisionPolygon2D = $wall/CollisionPolygon2D
+
+@onready var hitbox: CollisionPolygon2D = $hitbox
+
+@onready var visual: Node2D = $Node2D
+
 
 
 func _init() -> void:
@@ -46,6 +50,11 @@ func _init() -> void:
 
 
 func _ready() -> void:
+	collision_layer = 0
+	collision_mask = 0
+	monitoring = false
+	monitorable = false
+	hitbox.disabled = true
 	if not is_projectile:
 		wall.collision_layer = 0
 		wall_shape.disabled = true

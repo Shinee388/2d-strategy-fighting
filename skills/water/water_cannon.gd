@@ -57,10 +57,12 @@ var _puddle_left: float = 0.0
 func _init() -> void:
 	cooldown = 4.0
 	mana_spend = 25.0
-	element = &"water"
-	interruptible = true      # өөр шид дарвал таслагдана
-	repress_cancels = true    # дахин дарвал цуцлагдана
 
+	element = &"water"
+	kind = &"channel"
+
+	interruptible = true
+	repress_cancels = true
 
 func _ready() -> void:
 	if not is_projectile:
@@ -82,24 +84,46 @@ func _ready() -> void:
 
 
 # ---------------- Controller (slot дахь загвар) ----------------
-
 func use(dir: Vector2) -> void:
 	busy = true
 	_dir = dir.normalized()
+
 	_stream = spawn_copy(_dir, 0.0)
 
+	var current_stream := _stream
 	var t := 0.0
-	while busy and t < max_duration and (not hold_to_fire or holding or t < min_duration):
+
+	while busy and t < max_duration and (
+		not hold_to_fire or holding or t < min_duration
+	):
+		if not is_instance_valid(current_stream):
+			break
+
+		if current_stream.is_queued_for_deletion():
+			break
+
+		if current_stream.get("_ending"):
+			break
+
 		var delta := get_physics_process_delta_time()
+
 		t += delta
+
 		_steer(delta)
-		if is_instance_valid(_stream):
-			_stream.follow(caster.global_position, _dir)
+
+		current_stream.follow(
+			caster.global_position,
+			_dir
+		)
+
 		await get_tree().physics_frame
+
+		# Хуучин coroutine шинэ урсгалыг устгахгүй
+		if _stream != current_stream:
+			return
 
 	_stop_stream()
 	busy = false
-
 
 # Чиглэлийг удирдана: оролт байхгүй бол чиглэлээ хадгална
 func _steer(delta: float) -> void:

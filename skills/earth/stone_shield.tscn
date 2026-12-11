@@ -4,12 +4,16 @@
 [ext_resource type="Script" uid="uid://dmu82whcoedto" path="res://skills/earth/wall.gd" id="2_ydn21"]
 
 [node name="StoneShield" type="Area2D" unique_id=1933620210]
+collision_layer = 65
+collision_mask = 65
 script = ExtResource("1_an0ns")
 
 [node name="hitbox" type="CollisionPolygon2D" parent="." unique_id=475638132]
+position = Vector2(-67.6, -5.5)
 polygon = PackedVector2Array(33, -38, 63, -57, 103, -45, 122, -5, 115, 56, 80, 68, 35, 54, 24, 11)
 
 [node name="Node2D" type="Node2D" parent="." unique_id=1183811188]
+position = Vector2(-67.6, -5.5)
 
 [node name="Polygon2D" type="Polygon2D" parent="Node2D" unique_id=134554587]
 color = Color(0.64705884, 0.5568628, 0.4392157, 1)
@@ -26,6 +30,7 @@ width = 5.0
 default_color = Color(0.84789115, 0.77759385, 0.6873761, 1)
 
 [node name="wall" type="StaticBody2D" parent="." unique_id=111702483]
+position = Vector2(-67.6, -5.5)
 script = ExtResource("2_ydn21")
 
 [node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="wall" unique_id=1788534109]

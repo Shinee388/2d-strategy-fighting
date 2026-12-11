@@ -46,6 +46,14 @@ static func _apply(me: Node, other: Node) -> void:
 	# Талбайн үлдэгдэл (гал, ус) шидийг хаахгүй. Зөвхөн хана (Earth) хаана.
 	var my_kind := _kind(me)
 	var other_kind := _kind(other)
+	# Channel skill хананд тулсан ч устахгүй.
+# Урсгалын уртыг тухайн skill өөрөө удирдана.
+	if my_kind == &"channel" and other_kind == &"wall":
+		return
+	if my_kind == &"channel":
+		my_kind = &"projectile"
+	if other_kind == &"channel":
+		other_kind = &"projectile"
 	if my_kind == &"projectile" and other_kind == &"field":
 		# шид талбайг зөвхөн тарааж (салхи+гал), цахилгаанжуулж (цахилгаан+ус) болно
 		if result != &"spread" and result != &"conduct":
