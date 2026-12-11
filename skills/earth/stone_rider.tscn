@@ -2,25 +2,38 @@
 
 [node name="StoneRider" type="Area2D" unique_id=942758367]
 
-[node name="Node2D" type="Node2D" parent="." unique_id=1740679605]
+[node name="hitbox" type="CollisionPolygon2D" parent="." unique_id=91995737]
+polygon = PackedVector2Array(13, 32, 32, -1, 85, -6, 113, 7, 120, 37, 89, 57, 35, 56)
 
-[node name="rock2" type="Polygon2D" parent="Node2D" unique_id=169735547]
+[node name="trail" type="StaticBody2D" parent="." unique_id=582311533]
+
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="trail" unique_id=2011307338]
+polygon = PackedVector2Array(-42, 9, -3, 1, 25, 12, 28, 45, -2, 58, -39, 47)
+
+[node name="rock2" type="Polygon2D" parent="trail" unique_id=254903620]
 position = Vector2(17, -4)
 color = Color(0.64705884, 0.5568628, 0.4392157, 1)
-polygon = PackedVector2Array(-55, 15, -21, 6, 6, 17, 6, 48, -19, 60, -53, 52)
+polygon = PackedVector2Array(-55, 15, -21, 6, 6, 17, 10, 48, -19, 60, -53, 52)
 
-[node name="Line2D" type="Line2D" parent="Node2D/rock2" unique_id=1256372632]
+[node name="Line2D2" type="Line2D" parent="trail/rock2" unique_id=775644594]
+points = PackedVector2Array(-54, 16, -17, 32, -22, 59, -17, 33, 7, 18)
+width = 3.0
+default_color = Color(0.50679946, 0.42748335, 0.3234544, 1)
+
+[node name="Line2D" type="Line2D" parent="trail/rock2" unique_id=2111032654]
 position = Vector2(-18, 4)
 points = PackedVector2Array(-4, 3, 24, 13, 28, 43, -1, 56, -36, 46, -38, 11, -3, 3)
 width = 4.0
 default_color = Color(0.3764706, 0.3137255, 0.22745098, 1)
 
-[node name="rock1" type="Polygon2D" parent="Node2D" unique_id=19292306]
+[node name="visual" type="Node2D" parent="." unique_id=1740679605]
+
+[node name="rock1" type="Polygon2D" parent="visual" unique_id=19292306]
 scale = Vector2(1.7599999, 1.6000001)
 color = Color(0.64705884, 0.5568628, 0.4392157, 1)
 polygon = PackedVector2Array(9, 20, 18, 1, 47, -2, 63, 6, 66, 22, 50, 33, 21, 33)
 
-[node name="Line2D" type="Line2D" parent="Node2D/rock1" unique_id=606656627]
+[node name="Line2D" type="Line2D" parent="visual/rock1" unique_id=606656627]
 points = PackedVector2Array(18, 1, 47, -2, 63, 6, 66, 22, 50, 33, 21, 33, 9, 20, 19.886366, 0)
 width = 4.0
 default_color = Color(0.37532073, 0.31201938, 0.22875983, 1)
