@@ -45,7 +45,12 @@ const ENTRIES := [
 	{
 		"name": "Blast Dash", "element": "Fire", "type": "mobility",
 		"path": "res://skills/fire/blast_dash.tscn",
-		"effects": ["Leaves fire where you start", "Jumps over walls"],
+		"effects": [
+				"Blasts fire in the aimed direction",
+				"Dashes in the opposite direction",
+				"Leaves a burning area",
+				"Jumps over walls"
+		],
 	},
 	{
 		"name": "Fire Style", "element": "Fire", "type": "style",

@@ -21,7 +21,7 @@ var _next_hit: Dictionary = {}  # {body: дараа нь damage өгөх цаг}
 func _init() -> void:
 	cooldown = 3.0
 	mana_spend = 10.0
-
+	element = &"fire"
 
 func _ready() -> void:
 	if not is_projectile:
