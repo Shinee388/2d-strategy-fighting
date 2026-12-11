@@ -1,3 +1,32 @@
 [gd_scene format=3 uid="uid://cos6025x307on"]
 
-[node name="StoneShield" type="Node2D" unique_id=782703162]
+[ext_resource type="Script" uid="uid://ibg2i5l52fh8" path="res://skills/earth/stone_shield.gd" id="1_an0ns"]
+[ext_resource type="Script" uid="uid://dmu82whcoedto" path="res://skills/earth/wall.gd" id="2_ydn21"]
+
+[node name="StoneShield" type="Area2D" unique_id=1933620210]
+script = ExtResource("1_an0ns")
+
+[node name="hitbox" type="CollisionPolygon2D" parent="." unique_id=475638132]
+polygon = PackedVector2Array(33, -38, 63, -57, 103, -45, 122, -5, 115, 56, 80, 68, 35, 54, 24, 11)
+
+[node name="Node2D" type="Node2D" parent="." unique_id=1183811188]
+
+[node name="Polygon2D" type="Polygon2D" parent="Node2D" unique_id=134554587]
+color = Color(0.64705884, 0.5568628, 0.4392157, 1)
+polygon = PackedVector2Array(28, -6, 35, -36, 60, -53, 103, -42, 118, -5, 113, 53, 80, 66, 37, 54, 26, 15)
+
+[node name="Line2D2" type="Line2D" parent="Node2D" unique_id=411555823]
+points = PackedVector2Array(34, -37, 70, -20, 101, -41, 70, -18, 37, 50, 60, 3, 81, 62, 67, 24, 118, -5)
+width = 4.0
+default_color = Color(0.3920403, 0.32652634, 0.24037972, 1)
+
+[node name="Line2D" type="Line2D" parent="Node2D" unique_id=1227299533]
+points = PackedVector2Array(63, -54, 101, -43, 119, -5, 113, 54, 80, 65, 37, 52, 27, 12, 35, -36, 64, -54)
+width = 5.0
+default_color = Color(0.84789115, 0.77759385, 0.6873761, 1)
+
+[node name="wall" type="StaticBody2D" parent="." unique_id=111702483]
+script = ExtResource("2_ydn21")
+
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="wall" unique_id=1788534109]
+polygon = PackedVector2Array(63, -57, 103, -45, 122, -5, 115, 56, 79, 68, 35, 54, 24, 12, 33, -38)

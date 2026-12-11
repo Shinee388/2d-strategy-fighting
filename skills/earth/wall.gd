@@ -1,11 +1,27 @@
 extends StaticBody2D
 
+var element: StringName = &"earth"
+var kind: StringName = &"wall"
 
-# Called when the node enters the scene tree for the first time.
-func _ready() -> void:
-	pass # Replace with function body.
+var wall_height: float:
+	get:
+		return get_parent().get("wall_height")
 
 
-# Called every frame. 'delta' is the elapsed time since the previous frame.
-func _process(delta: float) -> void:
-	pass
+func take_hit(
+	damage: float,
+	hit_element: StringName = &"",
+	source: Node2D = null,
+	knockback: float = 0.0,
+	statuses: Dictionary = {},
+	direction: Vector2 = Vector2.ZERO
+) -> void:
+
+	get_parent().take_hit(
+		damage,
+		hit_element,
+		source,
+		knockback,
+		statuses,
+		direction
+	)
