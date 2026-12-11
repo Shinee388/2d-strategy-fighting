@@ -6,9 +6,13 @@
 polygon = PackedVector2Array(13, 32, 32, -1, 85, -6, 113, 7, 120, 37, 89, 57, 35, 56)
 
 [node name="trail" type="StaticBody2D" parent="." unique_id=582311533]
+visible = false
+collision_layer = 0
+collision_mask = 0
 
 [node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="trail" unique_id=2011307338]
 polygon = PackedVector2Array(-42, 9, -3, 1, 25, 12, 28, 45, -2, 58, -39, 47)
+disabled = true
 
 [node name="rock2" type="Polygon2D" parent="trail" unique_id=254903620]
 position = Vector2(17, -4)
