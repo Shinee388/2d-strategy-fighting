@@ -57,6 +57,9 @@ height = 12.0
 
 [node name="FireBall" type="Area2D" unique_id=1381779636]
 script = ExtResource("1_2ppna")
+start_scale = 1.0
+end_scale = 6.0
+grow_time = 3.0
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1231322889]
 shape = SubResource("CircleShape2D_4kxuq")

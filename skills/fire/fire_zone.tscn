@@ -5,10 +5,17 @@
 [sub_resource type="CircleShape2D" id="CircleShape2D_zone"]
 radius = 32.0
 
-[sub_resource type="SphereMesh" id="SphereMesh_mti6b"]
+[sub_resource type="Gradient" id="Gradient_qwqyf"]
+offsets = PackedFloat32Array(0.53348213, 0.61383927, 0.796875, 1)
+colors = PackedColorArray(1, 0.8901961, 0.023529412, 1, 0.96862745, 0.36078432, 0, 1, 0.9098039, 0.16862746, 0.011764706, 1, 0, 0, 0, 0)
 
-[sub_resource type="MeshTexture" id="MeshTexture_4kxuq"]
-mesh = SubResource("SphereMesh_mti6b")
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_62yky"]
+gradient = SubResource("Gradient_qwqyf")
+width = 8
+height = 12
+fill = 1
+fill_from = Vector2(0.50341296, 0.49658704)
+fill_to = Vector2(1, 0.5)
 
 [sub_resource type="Gradient" id="Gradient_k2oro"]
 offsets = PackedFloat32Array(0, 0.60897434, 1)
@@ -22,10 +29,8 @@ particle_flag_disable_z = true
 emission_shape = 1
 emission_sphere_radius = 31.61
 direction = Vector3(0, -1, 0)
-spread = 20.0
-initial_velocity_min = 158.23
-initial_velocity_max = 297.47
-gravity = Vector3(0, 98, 0)
+spread = 17.632
+gravity = Vector3(0, 0, 0)
 color = Color(1, 0.34509805, 0.10980392, 1)
 color_ramp = SubResource("GradientTexture1D_62yky")
 
@@ -41,7 +46,8 @@ polygon = PackedVector2Array(32, 0, 30.07, 10.94, 24.51, 20.57, 16, 27.71, 5.56,
 
 [node name="GPUParticles2D" type="GPUParticles2D" parent="." unique_id=369875003]
 amount = 30
-texture = SubResource("MeshTexture_4kxuq")
-lifetime = 0.6
+amount_ratio = 0.4987
+texture = SubResource("GradientTexture2D_62yky")
+lifetime = 28.0
 local_coords = true
 process_material = SubResource("ParticleProcessMaterial_mm1bc")
