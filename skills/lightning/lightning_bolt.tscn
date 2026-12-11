@@ -1,16 +1,20 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://lvg174j4rb08"]
 
-[ext_resource type="Script" path="res://skills/lightning/lightning_bolt.gd" id="1_bolt"]
+[ext_resource type="Script" uid="uid://daotnfefpxrky" path="res://skills/lightning/lightning_bolt.gd" id="1_bolt"]
 
-[node name="LightningBolt" type="Area2D"]
+[node name="LightningBolt" type="Area2D" unique_id=1505185709]
 script = ExtResource("1_bolt")
+max_range = 1000.0
+beam_width = 30.0
+fire_radius = 25.0
+fire_duration = 2.0
 
-[node name="ChargeVisual" type="Node2D" parent="."]
+[node name="ChargeVisual" type="Node2D" parent="." unique_id=2080128042]
 
-[node name="Glow" type="Polygon2D" parent="ChargeVisual"]
+[node name="Glow" type="Polygon2D" parent="ChargeVisual" unique_id=753749646]
 color = Color(0.7, 0.85, 1, 0.55)
-polygon = PackedVector2Array(9.0, 0.0, 8.11, 3.9, 5.61, 7.04, 2.0, 8.77, -2.0, 8.77, -5.61, 7.04, -8.11, 3.9, -9.0, 0.0, -8.11, -3.9, -5.61, -7.04, -2.0, -8.77, 2.0, -8.77, 5.61, -7.04, 8.11, -3.9)
+polygon = PackedVector2Array(9, 0, 8.11, 3.9, 5.61, 7.04, 2, 8.77, -2, 8.77, -5.61, 7.04, -8.11, 3.9, -9, 0, -8.11, -3.9, -5.61, -7.04, -2, -8.77, 2, -8.77, 5.61, -7.04, 8.11, -3.9)
 
-[node name="Spark" type="Polygon2D" parent="ChargeVisual"]
+[node name="Spark" type="Polygon2D" parent="ChargeVisual" unique_id=1231314821]
 color = Color(1, 1, 0.8, 0.95)
-polygon = PackedVector2Array(12.0, 0.0, 3.24, 2.35, 3.71, 11.41, -1.24, 3.8, -9.71, 7.05, -4.0, 0.0, -9.71, -7.05, -1.24, -3.8, 3.71, -11.41, 3.24, -2.35)
+polygon = PackedVector2Array(12, 0, 3.24, 2.35, 3.71, 11.41, -1.24, 3.8, -9.71, 7.05, -4, 0, -9.71, -7.05, -1.24, -3.8, 3.71, -11.41, 3.24, -2.35)

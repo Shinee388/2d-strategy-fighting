@@ -200,7 +200,6 @@ func _land() -> void:
 		caster.set_air_height(0.0)
 	_set_walls_ignored(false)
 
-
 func cancel() -> void:
 	_land()
 	super.cancel()

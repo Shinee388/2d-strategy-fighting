@@ -29,9 +29,9 @@ particle_flag_disable_z = true
 emission_shape = 1
 emission_sphere_radius = 31.61
 direction = Vector3(0, -1, 0)
-spread = 17.632
+spread = 180.0
 gravity = Vector3(0, 0, 0)
-color = Color(1, 0.34509805, 0.10980392, 1)
+scale_over_velocity_max = 32.13
 color_ramp = SubResource("GradientTexture1D_62yky")
 
 [node name="FireZone" type="Area2D" unique_id=174326524]
@@ -45,9 +45,9 @@ color = Color(0.4509804, 0.078431375, 0.019607844, 0.57254905)
 polygon = PackedVector2Array(32, 0, 30.07, 10.94, 24.51, 20.57, 16, 27.71, 5.56, 31.51, -5.56, 31.51, -16, 27.71, -24.51, 20.57, -30.07, 10.94, -32, 0, -30.07, -10.94, -24.51, -20.57, -16, -27.71, -5.56, -31.51, 5.56, -31.51, 16, -27.71, 24.51, -20.57, 30.07, -10.94)
 
 [node name="GPUParticles2D" type="GPUParticles2D" parent="." unique_id=369875003]
-amount = 30
-amount_ratio = 0.4987
+amount = 10
 texture = SubResource("GradientTexture2D_62yky")
 lifetime = 28.0
+randomness = 0.06
 local_coords = true
 process_material = SubResource("ParticleProcessMaterial_mm1bc")

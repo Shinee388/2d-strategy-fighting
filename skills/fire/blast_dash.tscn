@@ -2,11 +2,59 @@
 
 [ext_resource type="Script" uid="uid://d3pptmt7gkwe4" path="res://skills/fire/blast_dash.gd" id="1_dash"]
 
+[sub_resource type="Gradient" id="Gradient_obwon"]
+offsets = PackedFloat32Array(0.9129464, 1)
+colors = PackedColorArray(1, 1, 1, 1, 0.21126759, 0.21126759, 0.21126759, 0.21126759)
+
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_mti6b"]
+gradient = SubResource("Gradient_obwon")
+width = 16
+height = 16
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[sub_resource type="Gradient" id="Gradient_3305r"]
+offsets = PackedFloat32Array(0, 0.61242604, 1)
+colors = PackedColorArray(0.85882354, 0.8, 0.023529412, 1, 0.8901961, 0.1764706, 0.015686275, 1, 0, 0, 0, 1)
+
+[sub_resource type="GradientTexture1D" id="GradientTexture1D_mm1bc"]
+gradient = SubResource("Gradient_3305r")
+
+[sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_4kxuq"]
+particle_flag_disable_z = true
+emission_shape = 3
+emission_box_extents = Vector3(30, 4, 1)
+direction = Vector3(0, -1, 0)
+spread = 18.158
+initial_velocity_min = 76.299995
+initial_velocity_max = 160.64
+gravity = Vector3(0, 98, 0)
+color_ramp = SubResource("GradientTexture1D_mm1bc")
+
 [node name="BlastDash" type="Area2D" unique_id=116297134]
 script = ExtResource("1_dash")
 
-[node name="GPUParticles2D" type="GPUParticles2D" parent="." unique_id=1671885804]
-
 [node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="." unique_id=747498090]
+polygon = PackedVector2Array(0, -2, 50, -40, 103, -27, 123, -2, 105, 24, 54, 43)
 
 [node name="Polygon2D" type="Polygon2D" parent="." unique_id=399553497]
+color = Color(0.89411765, 0.10980392, 0.02745098, 1)
+polygon = PackedVector2Array(3, -3, 50, -39, 104, -27, 124, -1, 106, 23, 56, 43, 1, 3)
+
+[node name="Polygon2D2" type="Polygon2D" parent="." unique_id=752161985]
+color = Color(1, 0.88235295, 0.101960786, 1)
+polygon = PackedVector2Array(9, -1, 51, -30, 99, -19, 117, -1, 102, 18, 58, 36, 6, 3)
+
+[node name="Polygon2D3" type="Polygon2D" parent="." unique_id=1731920478]
+color = Color(1, 1, 0.6039216, 1)
+polygon = PackedVector2Array(14, -1, 63, -16, 105, -3, 66, 10)
+
+[node name="GPUParticles2D" type="GPUParticles2D" parent="." unique_id=1671885804]
+position = Vector2(57, 0)
+amount = 20
+amount_ratio = 0.405
+texture = SubResource("GradientTexture2D_mti6b")
+lifetime = 0.22
+local_coords = true
+process_material = SubResource("ParticleProcessMaterial_4kxuq")

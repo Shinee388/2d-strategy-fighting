@@ -2,18 +2,27 @@
 
 [ext_resource type="Script" uid="uid://2hvfiopuynu6" path="res://skills/fire/firestream/firestream.gd" id="1_gpf5t"]
 
-[sub_resource type="SphereMesh" id="SphereMesh_mti6b"]
+[sub_resource type="Gradient" id="Gradient_gpf5t"]
+offsets = PackedFloat32Array(0, 0.43526787, 1)
+colors = PackedColorArray(1, 0.92156863, 0, 1, 0.9372549, 0.15294118, 0, 1, 0, 0, 0, 0)
 
-[sub_resource type="MeshTexture" id="MeshTexture_4kxuq"]
-mesh = SubResource("SphereMesh_mti6b")
+[sub_resource type="GradientTexture2D" id="GradientTexture2D_k2oro"]
+gradient = SubResource("Gradient_gpf5t")
+width = 12
+height = 12
+fill = 1
+fill_from = Vector2(0.48293516, 0.4795222)
+fill_to = Vector2(1, 0.5)
 
 [sub_resource type="ParticleProcessMaterial" id="ParticleProcessMaterial_62yky"]
 particle_flag_disable_z = true
 emission_shape = 3
 emission_box_extents = Vector3(25, 3, 1)
-spread = 15.0
-initial_velocity_min = 354.44
-initial_velocity_max = 1000.0
+direction = Vector3(0, -1, 0)
+spread = 15.789
+initial_velocity_min = 25.13
+initial_velocity_max = 44.18
+gravity = Vector3(0, -1, 0)
 
 [node name="firestream" type="Area2D" unique_id=652854986]
 scale = Vector2(4, 4.38)
@@ -39,10 +48,10 @@ polygon = PackedVector2Array(7.5000043, -2.7392273, 53.00003, -9.130758, 62.0000
 [node name="GPUParticles2D2" type="GPUParticles2D" parent="visual" unique_id=737666754]
 position = Vector2(36.50002, 1.3696136)
 rotation = -0.011300951
-emitting = false
-amount = 60
-texture = SubResource("MeshTexture_4kxuq")
-lifetime = 0.31
+amount = 40
+amount_ratio = 0.425
+texture = SubResource("GradientTexture2D_k2oro")
+lifetime = 0.38
 preprocess = 0.5
 local_coords = true
 process_material = SubResource("ParticleProcessMaterial_62yky")
